@@ -1215,6 +1215,43 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 /* ===== Tab KẾ HOẠCH GIAO NHẬN (máy tính) + LỊCH TRÌNH (điện thoại) ===== */
+/* Menu chọn kiểu thêm booking */
+.kh-addm{position:fixed;z-index:2000;width:270px;background:#fff;border:1px solid #E4E7EC;border-radius:12px;box-shadow:0 12px 32px rgba(16,24,40,.18);padding:6px;font-family:inherit}
+.kh-addh{font-size:12px;color:#5B6472;padding:4px 8px 6px}
+.kh-addh b{color:#05603A}
+.kh-addm button{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:9px;padding:8px;cursor:pointer;font:inherit;color:#101828}
+.kh-addm button:hover,.kh-addm button:focus-visible{background:#ECFDF3;outline:none}
+.kh-addm button .ic{font-size:18px;line-height:1.2}
+.kh-addm button b{display:block;font-size:14px}
+.kh-addm button small{display:block;font-size:11.5px;color:#5B6472;margin-top:1px}
+/* Giờ có thể giao xe (slot 30 phút) */
+#view-kehoach .kh-slots{padding:10px 12px;margin-bottom:10px}
+#view-kehoach .kh-slh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#view-kehoach .kh-slh h3{margin:0;color:#05603A}
+#view-kehoach .kh-sll{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--lt-muted);font-weight:600}
+#view-kehoach .kh-sll i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px}
+#view-kehoach .kh-sll i.f{background:#ECFDF3;border:1.5px solid #75C69A}
+#view-kehoach .kh-sll i.b{background:#EEF0F4;border:1px solid #D0D5DD}
+#view-kehoach .kh-slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}
+#view-kehoach .kh-slot{height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;box-sizing:border-box;padding:0}
+#view-kehoach .kh-slot small{font-size:10.5px;font-weight:700;opacity:.85}
+#view-kehoach .kh-slot.free{background:#ECFDF3;border:1.5px solid #75C69A;color:#05603A;cursor:pointer}
+#view-kehoach .kh-slot.free:hover{background:#067647;border-color:#067647;color:#fff}
+#view-kehoach .kh-slot.free.noxe{border-style:dashed}
+#view-kehoach .kh-slot.busy{background:#EEF0F4;border:1px solid #D0D5DD;color:#98A2B3;text-decoration:line-through;font-weight:700}
+#view-kehoach .kh-slot.past{opacity:.4;border:1px solid var(--lt-line);color:#98A2B3;background:#fff}
+#view-kehoach .kh-sln{margin-top:6px;font-size:11.5px;color:var(--lt-muted)}
+/* Đơn giao/nhận tại cửa hàng: thẻ nhỏ, ít thông tin */
+#view-kehoach .kh-card.kh-shopc{padding:3px 7px 3px 9px;gap:0;border-radius:8px;border-style:dashed}
+#view-kehoach .kh-card.kh-shopc{width:max-content;max-width:100%;justify-self:start;box-sizing:border-box;container-type:normal}
+#view-kehoach .kh-card.kh-shopc .l1{flex-wrap:nowrap}
+#view-kehoach .kh-card.kh-shopc.side-thu{justify-self:end;padding-left:16px}
+#view-kehoach .kh-card.kh-shopc .l1{gap:8px}
+#view-kehoach .kh-card.kh-shopc .lt-tbtn{font-size:12.5px}
+#view-kehoach .kh-card.kh-shopc .kh-xe{font-size:12.5px}
+#view-kehoach .kh-card.kh-shopc .lt-x,#view-kehoach .kh-card.kh-shopc .lt-hd{transform:scale(.85)}
+#view-kehoach .kh-shopt{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--lt-shop);white-space:nowrap}
+#view-kehoach .kh-shopt svg{width:12px;height:12px}
 #view-lichtrinh,#view-kehoach{--lt-surface:#fff;--lt-text:#101828;--lt-text2:#344054;--lt-muted:#5B6472;--lt-line:#E4E7EC;--lt-line2:#EEF0F3;--lt-chip:#F2F4F7;--lt-bg:#F4F5F7;
   --lt-blue:#1D4ED8;--lt-blue-bg:#EEF4FF;--lt-blue-line:#C7D7FB;--lt-slate:#475467;--lt-slate-bg:#EEF0F4;--lt-orange:#C2410C;--lt-orange-bg:#FFF4ED;
   --lt-red:#B42318;--lt-red-bg:#FEF3F2;--lt-green:#067647;--lt-green-bg:#ECFDF3;--lt-dark:#101828;--lt-shop:#7A5A00;--lt-shop-bg:#FEF6D2;--lt-shop-line:#F2D675;color:var(--lt-text)}
@@ -3649,7 +3686,7 @@ function qbkAct(a,b){
   if(a==='qbksave') qbkSave();
 }
 function qbkSheet(){
-  const ds=runDate||todayStr();
+  const ds=qbk.ds||runDate||todayStr();
   try{ refreshPlaceList(); }catch(e){}
   ltSheet('<h2>⚡ Thêm nhanh booking</h2><div class="lt-sub" style="margin-top:-8px">Giao '+ltDayLabel(ds)+' · tên khách, giá, ngày trả bổ sung sau</div>'
     +'<div class="qb-2"><label class="lt-fld">Giờ giao<input id="qb_t" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="VD: 09:30" autocomplete="off"></label>'
@@ -3659,11 +3696,12 @@ function qbkSheet(){
     +'<div class="lt-fld" style="gap:8px"><span>Chọn xe <span id="qb_cnt" class="qb-cnt"></span></span><div id="qb_xes" class="qb-xes"></div></div>'
     +ltBtns('qbksave','Lên đơn','#1D5BF0'));
   const t=document.getElementById('qb_t');
+  if(qbk.t){ t.value=qbk.t; setTimeout(()=>{ const p=document.getElementById('qb_p'); if(p) p.focus(); },60); }
   t.addEventListener('input',()=>{ t.classList.remove('bad'); qbkXes(); });
   document.getElementById('qb_p').addEventListener('input',e=>e.target.classList.remove('bad'));
   qbkXes();
 }
-function qbkWin(){ const ds=runDate||todayStr(), t=ltParse((document.getElementById('qb_t')||{}).value||''), dt=t==null?'08:00':ltFmt(t); return {ds,dt,d:addDays(ds,qbk.n)}; }
+function qbkWin(){ const ds=qbk.ds||runDate||todayStr(), t=ltParse((document.getElementById('qb_t')||{}).value||''), dt=t==null?'08:00':ltFmt(t); return {ds,dt,d:addDays(ds,qbk.n)}; }
 function qbkXes(){
   const box=document.getElementById('qb_xes'); if(!box) return;
   const w=qbkWin(), groups={}, order=[];
@@ -3690,7 +3728,7 @@ function qbkSave(){
   xes.forEach(xe=>{ const r={id:uid(),xe,src:'Walk in',arrive:w.ds,depart:w.d,dtime:w.dt,rtime:w.dt,dplan:w.dt,rplan:w.dt,daddr:addr,raddr:addr||'Tự trả',dkm:0,rkm:0,status:'sapnhan',
       price:0,prices:{},payments:[],prepaid:0,pay:'',guest:joinGuest('',ph),resaddr:'',note:'',services:[],nhap:1,created:todayStr(),ctime:now};
     if(dn){ r.doan=dn; r.doanTen=ph; r.doanHd='gop'; }
-    DB.bookings.push(r); });
+    DB.bookings.push(r); if(qbk.kh&&!khNewAt) khNewAt={date:w.ds,pos:qbk.pos||0,id:'g_'+r.id,ts:Date.now()}; });
   ltCloseSheet();
   ltMsg='⚡ Đã lên đơn '+xes.join(', ')+' giao '+w.dt+(dn?' (đoàn '+xes.length+' xe)':'')+'. Nhớ mở booking bổ sung tên khách, giá, ngày trả.';
   renderAll(); window.scrollTo({top:0});
@@ -4071,7 +4109,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-11-25-donDV';
+const BAN_APP='2026-11-30-slot';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -10529,6 +10567,57 @@ function ltGrpCard(g, i, warn){
     + '<label class="kh-note">Ghi chú<input data-ltnote="' + g.id + '" value="' + ltEsc(g.note) + '" placeholder="Ghi chú cho nhân viên" autocomplete="off"></label>'
     + '</div></div>';
 }
+// ----- Giờ có thể giao xe: chia ô 30 phút 8:00–20:00, ô nào không đụng lượt giao/thu nào thì còn trống.
+// Đơn giao/nhận tại cửa hàng KHÔNG chiếm ô (nhân viên không phải đi).
+const KH_SLOT_A = 480, KH_SLOT_B = 1200, KH_SLOT = 30;
+function khSlotJobs(ord){
+  const out = [];
+  ord.forEach(id => { const t = ltById(id); (t.kind === 'grp' ? t.members : [t]).forEach(x => { if (!x.hidden && !ltIsShop(x)) out.push({ t: ltT(x), xe: x.xe, kind: x.kind }); }); });
+  return out;
+}
+function khSlots(ord){
+  const P = LT.P, run = ord.filter(id => !P.parked[id]), jobs = khSlotJobs(run), h = [];
+  const now = ltDate === todayStr() ? ltNowMin() : -1;
+  // xe rảnh: tính 1 lần cho cả ngày rồi lọc theo giờ
+  const fx = khFreeXe(KH_SLOT_A, KH_SLOT_B).map(f => ({ xe: f.xe, m: f.t ? ltParse(f.t) : -1 }));
+  let nFree = 0;
+  for (let s = KH_SLOT_A; s < KH_SLOT_B; s += KH_SLOT) {
+    const e = s + KH_SLOT, busy = jobs.filter(j => j.t < e && j.t + KH_JOB > s), past = now >= 0 && e <= now;
+    if (busy.length) {
+      const tip = busy.map(j => (j.kind === 'thu' ? 'Thu ' : 'Giao ') + j.xe + ' ' + ltFmt(j.t)).join(', ');
+      h.push('<span class="kh-slot busy' + (past ? ' past' : '') + '" title="' + ltEsc('Đã có: ' + tip) + '">' + ltFmt(s) + '</span>');
+      continue;
+    }
+    const nx = fx.filter(f => f.m <= s).length;
+    if (past) { h.push('<span class="kh-slot past" title="Đã qua">' + ltFmt(s) + '</span>'); continue; }
+    nFree++;
+    let pos = run.findIndex(id => ltT(ltById(id)) > s); if (pos < 0) pos = run.length;
+    h.push('<button class="kh-slot free' + (nx ? '' : ' noxe') + '" data-lt="newbk" data-v="' + pos + '" data-t="' + ltFmt(s) + '" data-a="' + s + '" data-b="' + e + '" title="Thêm booking giao lúc ' + ltFmt(s) + ' · ' + nx + ' xe rảnh">' + ltFmt(s) + '<small>' + nx + ' xe</small></button>');
+  }
+  return '<div class="kh-box kh-slots"><div class="kh-slh"><h3>GIỜ CÓ THỂ GIAO XE · ' + nFree + ' slot trống</h3>'
+    + '<span class="kh-sll"><i class="f"></i>Trống — bấm để thêm booking<i class="b"></i>Đã có lượt</span></div>'
+    + '<div class="kh-slg">' + h.join('') + '</div>'
+    + '<div class="kh-sln">Mỗi slot ' + KH_SLOT + ' phút. Đơn khách lấy / trả tại cửa hàng không chiếm slot.</div></div>';
+}
+// bấm slot trống / "+ Booking" → chọn Thêm nhanh hoặc Booking chi tiết
+function khAddClose(){ const m = document.getElementById('khAddMenu'); if (m) m.remove(); }
+function khAddMenu(btn){
+  khAddClose();
+  const d = btn.dataset, ab = ' data-v="' + d.v + '" data-t="' + d.t + '" data-a="' + d.a + '" data-b="' + d.b + '"';
+  const m = document.createElement('div'); m.id = 'khAddMenu'; m.className = 'kh-addm';
+  m.innerHTML = '<div class="kh-addh">Giao lúc <b>' + ltEsc(d.t) + '</b> · ' + fmtDM(khDate) + '</div>'
+    + '<button data-lt="newbkq"' + ab + '><span class="ic">⚡</span><span><b>Thêm nhanh</b><small>Giờ · SĐT · địa chỉ · xe — bổ sung sau</small></span></button>'
+    + '<button data-lt="newbkfull"' + ab + '><span class="ic">📝</span><span><b>Booking chi tiết</b><small>Mở form đầy đủ: khách, giá, ngày trả…</small></span></button>';
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8), y = r.bottom + 6;
+  if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  m.style.left = x + 'px'; m.style.top = y + 'px';
+  setTimeout(() => { const f = m.querySelector('button'); if (f) f.focus(); }, 0);
+}
+document.addEventListener('pointerdown', e => { const m = document.getElementById('khAddMenu'); if (m && !m.contains(e.target) && !e.target.closest('[data-lt="newbk"]')) khAddClose(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') khAddClose(); });
+window.addEventListener('scroll', khAddClose, true);
 function ltPlanDesk(all){
   const P = LT.P, ord = all.filter(id => !P.parked[id]), parked = all.filter(id => P.parked[id]);
   const w = ltWarn(ord), h = [];
@@ -10536,18 +10625,23 @@ function ltPlanDesk(all){
   khLinkable = ord.filter(id => ltDone(id) == null); khLinkPairs = ord.map((id, i) => ltLkOk(P, ord, i) ? [id, ord[i + 1]] : null).filter(Boolean); khLinkMap = {}; khLinkPairs.forEach(p => { khLinkMap[p[0]] = p[1]; });
   const nHid = LT.hiddenItems.length;
   const hidBar = nHid ? '<div class="kh-hidbar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c5 0 9 4.5 10 7a13 13 0 01-3.2 4.3M6.2 6.2C4.1 7.6 2.6 9.7 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1"/></svg><span style="flex:1">' + nHid + ' đơn đang ẩn</span><button class="lt-btn" style="height:36px;font-size:13px" data-lt="togglehid">' + (ltShowHidden ? 'Tắt hiển thị đơn ẩn' : 'Hiện đơn ẩn') + '</button></div>' : '';
-  if (!ord.length && !parked.length) return hidBar + '<div class="kh-box" style="padding:40px;text-align:center;font-weight:600;color:var(--lt-text2)">Ngày này chưa có đơn giao hay thu hồi nào</div>'
+  if (!ord.length && !parked.length) return hidBar + (viewMode ? '' : khSlots(ord)) + '<div class="kh-box" style="padding:40px;text-align:center;font-weight:600;color:var(--lt-text2)">Ngày này chưa có đơn giao hay thu hồi nào</div>'
     + '<div><button class="lt-btn" style="border:1.5px dashed var(--lt-orange);color:var(--lt-orange);background:transparent" data-lt="ins" data-v="0">+ Thêm đơn</button></div>';
   const xs = [].concat(...ord.map(id => { const x = ltById(id); return x.kind === 'grp' ? x.members : [x]; })).filter(x => !x.hidden), nT = xs.filter(x => x.kind === 'thu').length;
   const nShop = xs.filter(ltIsShop).length, nNoAddr = xs.filter(x => /chưa có địa chỉ/i.test(x.addr)).length, nMoved = xs.filter(ltMoved).length, nDone = ord.filter(id => ltDone(id) != null).length;
-  h.push('<div class="kh-grid"><div class="kh-main">' + hidBar);
+  h.push('<div class="kh-grid"><div class="kh-main">' + hidBar + (viewMode ? '' : khSlots(ord)));
   h.push('<div class="lt-colhead"><div><i style="background:var(--lt-slate)"></i>THU HỒI · ' + nT + '</div><div></div><div><i style="background:var(--lt-blue)"></i>GIAO XE · ' + (xs.length - nT) + '</div></div>');
   const gap = i => '<div class="lt-gap"><button data-lt="ins" data-v="' + i + '" aria-label="Chèn đơn vào vị trí ' + (i + 1) + '" title="Chèn đơn vào đây">+</button></div>';
   h.push('<div class="lt-plist" id="ltList">' + gap(0));
   const gapAfter = i => {   // việc i xong → việc i+1: nếu còn trống đủ lâu thì hiện ký hiệu để chèn đơn
     if (ltLkOk(P, ord, i)) return '<div class="lt-gap kh-lkgap"></div>';   // hai đơn nối nhau: chừa chỗ cho mũi tên
     if (i + 1 >= ord.length) return gap(i + 1);
-    const a = ltById(ord[i]), b = ltById(ord[i + 1]);
+    if (KH_FREE_BAR_OFF) return gap(i + 1);   // 30/11/2026: bỏ dải "Trống · xe rảnh" giữa các đơn — dùng ô "Giờ có thể giao xe" ở trên
+    // đơn tại cửa hàng không chiếm thời gian: khoảng trống tính từ lượt đi gần nhất trước đó đến lượt đi kế tiếp
+    if (ltIsShop(ltById(ord[i + 1]))) return gap(i + 1);
+    let j = i; while (j >= 0 && ltIsShop(ltById(ord[j]))) j--;
+    if (j < 0) return gap(i + 1);
+    const a = ltById(ord[j]), b = ltById(ord[i + 1]);
     const from = khEndT(a) + KH_JOB, to = ltT(b), free = to - from;
     if (free < KH_FREE) return gap(i + 1);
     const fx = khFreeXe(from, to), nx = fx.length;
@@ -10561,7 +10655,15 @@ function ltPlanDesk(all){
     if (ltById(id).kind === 'grp') { h.push(ltGrpCard(ltById(id), i, w[id]) + gapAfter(i)); return; }
     const x = ltById(id), done = ltDone(id) != null, shop = ltIsShop(x);
     const side = x.kind === 'thu' ? 'thu' : (x.kind === 'ps' ? 'ps' : 'giao');
-    const card = '<div class="lt-pc kh-card side-' + side + (shop ? ' shop' : '') + (x.hidden ? ' lt-hid' : '') + (lkInfo[id] ? ' lk' : '') + '" data-id="' + id + '" style="' + (done && !x.hidden ? 'opacity:.5' : '') + '">'
+    const card = shop ? '<div class="lt-pc kh-card kh-shopc side-' + side + ' shop' + (x.hidden ? ' lt-hid' : '') + (lkInfo[id] ? ' lk' : '') + '" data-id="' + id + '" style="' + (done && !x.hidden ? 'opacity:.5' : '') + '">'
+      + '<div class="l1"><button class="lt-tbtn" data-lt="time" data-v="' + id + '" title="Sửa giờ">' + ltFmt(ltT(x)) + '</button><b class="kh-xe">' + ltEsc(x.xe) + '</b>'
+      + '<span class="kh-shopt" title="' + (x.kind === 'thu' ? 'Khách trả tại cửa hàng' : 'Khách lấy tại cửa hàng') + (x.guest ? ' · ' + ltEsc(x.guest) : '') + '">' + LT_SHOP + (x.kind === 'thu' ? 'Trả tại CH' : 'Lấy tại CH') + '</span>'
+      + (done ? '<span class="lt-note">xong</span>' : '')
+      + (x.hidden ? '<button class="lt-mini" style="margin-left:auto;color:var(--lt-text)" data-lt="unhide" data-v="' + id + '">' + LT_EYE + 'Hiện lại</button>' : '<button class="lt-x" data-lt="hide" data-v="' + id + '" title="Ẩn đơn" aria-label="Ẩn đơn ' + ltEsc(x.xe) + '">' + LT_EYEOFF + '</button>') + LT_HD.replace('margin-left:auto', '') + '</div>'
+      + (LT.P.notes[id] || ltNoteOpen[id] ? '<label class="kh-note kh-note1">Ghi chú<input data-ltnote="' + id + '" value="' + ltEsc(LT.P.notes[id] || '') + '" placeholder="Ghi chú cho nhân viên" autocomplete="off"></label>' : '')
+      + (w[id] ? '<div class="lt-warn">' + ltEsc(w[id]) + '</div>' : '')
+      + '</div>'
+      : '<div class="lt-pc kh-card side-' + side + (shop ? ' shop' : '') + (x.hidden ? ' lt-hid' : '') + (lkInfo[id] ? ' lk' : '') + '" data-id="' + id + '" style="' + (done && !x.hidden ? 'opacity:.5' : '') + '">'
       + '<div class="l1"><button class="lt-tbtn" data-lt="time" data-v="' + id + '" title="Sửa giờ đi làm">' + ltFmt(ltT(x)) + '</button><b class="kh-xe">' + ltEsc(x.xe) + '</b><span class="kh-typ">' + ltEsc(x.typ || '') + '</span>'
       + (x.guest ? '<span class="kh-guest lt-ell">' + ltEsc(x.guest) + '</span>' : '') + (x.hidden ? '<button class="lt-mini" style="margin-left:auto;color:var(--lt-text)" data-lt="unhide" data-v="' + id + '">' + LT_EYE + 'Hiện lại</button>' : '<button class="lt-x" data-lt="hide" data-v="' + id + '" title="Ẩn đơn" aria-label="Ẩn đơn ' + ltEsc(x.xe) + '">' + LT_EYEOFF + '</button>') + LT_HD.replace('margin-left:auto', '') + '</div>'
       + (ltMoved(x) ? '<div style="font-size:12px;font-weight:700;color:' + (ltT(x) < x.t || x.kind === 'thu' ? 'var(--lt-green)' : 'var(--lt-red)') + '">' + ltEsc(ltNoteOf(x)) + '</div>' : '')
@@ -10593,6 +10695,7 @@ function ltPlanDesk(all){
 
 // ===== Kế hoạch: sơ đồ xe thu nhỏ, khoảng trống, vạch giờ hiện tại =====
 const KH_JOB = 30;    // phút cho một lượt giao / thu (đi + làm việc)
+const KH_FREE_BAR_OFF = true;
 const KH_FREE = 30;   // còn trống từ chừng này phút trở lên thì hiện ký hiệu "Trống"
 const khEndT = x => x.kind === 'grp' ? Math.max.apply(null, x.members.map(m => ltT(m))) : ltT(x);
 const khDur = m => m < 60 ? m + ' phút' : Math.floor(m / 60) + 'h' + (m % 60 ? ltPad(m % 60) : '');
@@ -11023,7 +11126,9 @@ document.addEventListener('click', e => {
   if (e.target.closest('#view-kehoach')) ltCtx = 'kh'; else if (e.target.closest('#view-lichtrinh')) ltCtx = 'run';
   if (a === 'freexe') { khFreeModal(+b.dataset.a, +b.dataset.b); return; }
   if (a === 'qbk' || a === 'qbkxe' || a === 'qbksave' || a === 'qbkn') { qbkAct(a, b); return; }
-  if (a === 'newbk') { khPickMark.band = { a: +b.dataset.a, b: +b.dataset.b }; openBooking(null, { ds: khDate, dtime: b.dataset.t }); khNewAt = { date: khDate, pos: +v, ts: Date.now() }; khDockBk(); khPickMark(); return; }
+  if (a === 'newbk') { khAddMenu(b); return; }
+  if (a === 'newbkq') { khAddClose(); if (dnRO()) return; qbk = { xes: new Set(), n: 1, ds: khDate, t: b.dataset.t, pos: +v, kh: 1 }; qbkSheet(); return; }
+  if (a === 'newbkfull') { khAddClose(); khPickMark.band = { a: +b.dataset.a, b: +b.dataset.b }; openBooking(null, { ds: khDate, dtime: b.dataset.t }); khNewAt = { date: khDate, pos: +v, ts: Date.now() }; khDockBk(); khPickMark(); return; }
   if (a === 'bg') { if (e.target === b) ltCloseSheet(); return; }
   if (a === 'cancel') { ltCloseSheet(); return; }
   if (a === 'push') { pushSheet(); return; }
@@ -11591,7 +11696,7 @@ function clDayJobs(D){
 // khoảng bận đã gộp, cắt trong [a,b)
 function clBusy(jobs, a, b){
   const iv = [];
-  jobs.forEach(j => { const s = Math.max(a, j.t), e = Math.min(b, j.t + KH_JOB); if (e > s) iv.push([s, e]); });
+  jobs.forEach(j => { if (j.shop) return; const s = Math.max(a, j.t), e = Math.min(b, j.t + KH_JOB); if (e > s) iv.push([s, e]); });
   iv.sort((p, q) => p[0] - q[0]);
   const m = [];
   iv.forEach(v => { const l = m[m.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else m.push(v.slice()); });
