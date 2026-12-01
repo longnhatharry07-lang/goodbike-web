@@ -1232,13 +1232,17 @@
 #view-kehoach .kh-sll i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px}
 #view-kehoach .kh-sll i.f{background:#ECFDF3;border:1.5px solid #75C69A}
 #view-kehoach .kh-sll i.b{background:#EEF0F4;border:1px solid #D0D5DD}
+#view-kehoach .kh-sll i.r{background:#FFF7E0;border:1.5px solid #F5B83D}
+#view-kehoach .kh-slot.free.freed{background:#FFF7E0;border-color:#F5B83D;color:#93370D}
+#view-kehoach .kh-slot.free.freed:hover{background:#B54708;border-color:#B54708;color:#fff}
 #view-kehoach .kh-slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}
 #view-kehoach .kh-slot{height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;box-sizing:border-box;padding:0}
 #view-kehoach .kh-slot small{font-size:10.5px;font-weight:700;opacity:.85}
 #view-kehoach .kh-slot.free{background:#ECFDF3;border:1.5px solid #75C69A;color:#05603A;cursor:pointer}
 #view-kehoach .kh-slot.free:hover{background:#067647;border-color:#067647;color:#fff}
 #view-kehoach .kh-slot.free.noxe{border-style:dashed}
-#view-kehoach .kh-slot.busy{background:#EEF0F4;border:1px solid #D0D5DD;color:#98A2B3;text-decoration:line-through;font-weight:700}
+#view-kehoach .kh-slot.busy{background:#EEF0F4;border:1px solid #D0D5DD;color:#667085;font-weight:700}
+#view-kehoach .kh-slot.busy small{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #view-kehoach .kh-slot.past{opacity:.4;border:1px solid var(--lt-line);color:#98A2B3;background:#fff}
 #view-kehoach .kh-sln{margin-top:6px;font-size:11.5px;color:var(--lt-muted)}
 /* Đơn giao/nhận tại cửa hàng: thẻ nhỏ, ít thông tin */
@@ -4109,7 +4113,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-11-30-slot';
+const BAN_APP='2026-12-01-nhoi';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -4763,7 +4767,7 @@ function doAdminLogin(){
   }else alert('Sai mật khẩu');
 }
 function adminLockNow(){
-  accUnlocked=false;opUnlocked=false;try{ clUnlocked=false; }catch(e){}updateTabLocks();
+  accUnlocked=false;opUnlocked=false;updateTabLocks();
   const active=document.querySelector('.tab.active');
   if(!active||ADMIN_TABS.includes(active.dataset.t))switchTab('timeline');
   renderAll();
@@ -10569,35 +10573,52 @@ function ltGrpCard(g, i, warn){
 }
 // ----- Giờ có thể giao xe: chia ô 30 phút 8:00–20:00, ô nào không đụng lượt giao/thu nào thì còn trống.
 // Đơn giao/nhận tại cửa hàng KHÔNG chiếm ô (nhân viên không phải đi).
-const KH_SLOT_A = 480, KH_SLOT_B = 1200, KH_SLOT = 30;
+const KH_SLOT_A = 420, KH_SLOT_B = 1140, KH_SLOT = 30;   // theo ca làm 7h–13h, 13h–19h
 function khSlotJobs(ord){
+  // Lượt còn chiếm giờ: không ẩn, không phải đơn tại cửa hàng. Lượt ĐÃ XONG trả lại giờ (done = true).
   const out = [];
-  ord.forEach(id => { const t = ltById(id); (t.kind === 'grp' ? t.members : [t]).forEach(x => { if (!x.hidden && !ltIsShop(x)) out.push({ t: ltT(x), xe: x.xe, kind: x.kind }); }); });
-  return out;
+  ord.forEach(id => { const t = ltById(id); const gDone = ltDone(id) != null;
+    (t.kind === 'grp' ? t.members : [t]).forEach(x => { if (x.hidden || ltIsShop(x)) return;
+      out.push({ t: ltT(x), xe: x.xe, kind: x.kind, done: gDone || ltDone(x.id) != null }); }); });
+  return out.sort((p, q) => p.t - q.t);
+}
+// Xếp slot tối ưu: lấy các khoảng trống thật giữa những lượt còn phải chạy (đã bỏ lượt đã xong),
+// mỗi khoảng xếp slot nối liền nhau bắt đầu NGAY khi lượt trước kết thúc → nhồi được nhiều chuyến nhất.
+function khSlotPlan(jobs, from){
+  const iv = [];
+  jobs.filter(j => !j.done).forEach(j => { const a = j.t, e = j.t + KH_JOB;
+    if (iv.length && a <= iv[iv.length - 1][1]) iv[iv.length - 1][1] = Math.max(iv[iv.length - 1][1], e); else iv.push([a, e]); });
+  const slots = []; let cur = from;
+  const fill = (a, b) => { for (let s = a; s + KH_SLOT <= b; s += KH_SLOT) slots.push({ s, e: s + KH_SLOT, wa: a, wb: b }); };
+  iv.forEach(([a, e]) => { if (a > cur) fill(cur, Math.min(a, KH_SLOT_B)); cur = Math.max(cur, e); });
+  if (cur < KH_SLOT_B) fill(cur, KH_SLOT_B);
+  return slots;
 }
 function khSlots(ord){
   const P = LT.P, run = ord.filter(id => !P.parked[id]), jobs = khSlotJobs(run), h = [];
   const now = ltDate === todayStr() ? ltNowMin() : -1;
+  const from = Math.max(KH_SLOT_A, now >= 0 ? Math.ceil(now / 5) * 5 : KH_SLOT_A);
   // xe rảnh: tính 1 lần cho cả ngày rồi lọc theo giờ
   const fx = khFreeXe(KH_SLOT_A, KH_SLOT_B).map(f => ({ xe: f.xe, m: f.t ? ltParse(f.t) : -1 }));
-  let nFree = 0;
-  for (let s = KH_SLOT_A; s < KH_SLOT_B; s += KH_SLOT) {
-    const e = s + KH_SLOT, busy = jobs.filter(j => j.t < e && j.t + KH_JOB > s), past = now >= 0 && e <= now;
-    if (busy.length) {
-      const tip = busy.map(j => (j.kind === 'thu' ? 'Thu ' : 'Giao ') + j.xe + ' ' + ltFmt(j.t)).join(', ');
-      h.push('<span class="kh-slot busy' + (past ? ' past' : '') + '" title="' + ltEsc('Đã có: ' + tip) + '">' + ltFmt(s) + '</span>');
-      continue;
-    }
-    const nx = fx.filter(f => f.m <= s).length;
-    if (past) { h.push('<span class="kh-slot past" title="Đã qua">' + ltFmt(s) + '</span>'); continue; }
-    nFree++;
-    let pos = run.findIndex(id => ltT(ltById(id)) > s); if (pos < 0) pos = run.length;
-    h.push('<button class="kh-slot free' + (nx ? '' : ' noxe') + '" data-lt="newbk" data-v="' + pos + '" data-t="' + ltFmt(s) + '" data-a="' + s + '" data-b="' + e + '" title="Thêm booking giao lúc ' + ltFmt(s) + ' · ' + nx + ' xe rảnh">' + ltFmt(s) + '<small>' + nx + ' xe</small></button>');
-  }
-  return '<div class="kh-box kh-slots"><div class="kh-slh"><h3>GIỜ CÓ THỂ GIAO XE · ' + nFree + ' slot trống</h3>'
-    + '<span class="kh-sll"><i class="f"></i>Trống — bấm để thêm booking<i class="b"></i>Đã có lượt</span></div>'
-    + '<div class="kh-slg">' + h.join('') + '</div>'
-    + '<div class="kh-sln">Mỗi slot ' + KH_SLOT + ' phút. Đơn khách lấy / trả tại cửa hàng không chiếm slot.</div></div>';
+  const slots = khSlotPlan(jobs, from), lst = [];
+  slots.forEach(sl => {
+    const nx = fx.filter(f => f.m <= sl.s).length;
+    const freed = jobs.filter(j => j.done && j.t < sl.e && j.t + KH_JOB > sl.s);
+    let pos = run.findIndex(id => ltT(ltById(id)) > sl.s); if (pos < 0) pos = run.length;
+    lst.push({ m: sl.s, o: 1, html: '<button class="kh-slot free' + (nx ? '' : ' noxe') + (freed.length ? ' freed' : '') + '" data-lt="newbk" data-v="' + pos + '" data-t="' + ltFmt(sl.s) + '" data-a="' + sl.s + '" data-b="' + sl.e + '" title="'
+      + ltEsc('Thêm booking giao lúc ' + ltFmt(sl.s) + ' · ' + nx + ' xe rảnh · khoảng trống ' + ltFmt(sl.wa) + '–' + ltFmt(sl.wb)
+        + (freed.length ? ' · trống lại vì đã xong: ' + freed.map(j => (j.kind === 'thu' ? 'Thu ' : 'Giao ') + j.xe + ' ' + ltFmt(j.t)).join(', ') : '')) + '">'
+      + ltFmt(sl.s) + '<small>' + (freed.length ? '✓ trống lại' : nx + ' xe') + '</small></button>' });
+  });
+  jobs.filter(j => !j.done && j.t + KH_JOB > from && j.t < KH_SLOT_B).forEach(j => lst.push({ m: j.t, o: 0,
+    html: '<span class="kh-slot busy" title="' + ltEsc((j.kind === 'thu' ? 'Thu ' : 'Giao ') + j.xe + ' ' + ltFmt(j.t) + '–' + ltFmt(j.t + KH_JOB)) + '">' + ltFmt(j.t) + '<small>' + (j.kind === 'thu' ? 'Thu ' : 'Giao ') + ltEsc(j.xe) + '</small></span>' }));
+  lst.sort((p, q) => p.m - q.m || p.o - q.o);
+  const nDone = jobs.filter(j => j.done).length;
+  return '<div class="kh-box kh-slots"><div class="kh-slh"><h3>GIỜ CÓ THỂ GIAO XE · ' + slots.length + ' slot trống' + (now >= 0 && from > KH_SLOT_A ? ' · từ ' + ltFmt(from) : '') + '</h3>'
+    + '<span class="kh-sll"><i class="f"></i>Trống — bấm để thêm booking<i class="r"></i>Trống lại (lượt đã xong)<i class="b"></i>Lượt đang chờ chạy</span></div>'
+    + (lst.length ? '<div class="kh-slg">' + lst.map(x => x.html).join('') + '</div>' : '<div class="kh-sln">Hết giờ trong ngày.</div>')
+    + '<div class="kh-sln">Xếp tối ưu: slot ' + KH_SLOT + ' phút nối liền ngay sau mỗi lượt còn phải chạy, không bị gò theo giờ chẵn. '
+    + (nDone ? nDone + ' lượt đã xong được trả lại giờ. ' : '') + 'Đơn khách lấy / trả tại cửa hàng không chiếm slot.</div></div>';
 }
 // bấm slot trống / "+ Booking" → chọn Thêm nhanh hoặc Booking chi tiết
 function khAddClose(){ const m = document.getElementById('khAddMenu'); if (m) m.remove(); }
@@ -11658,20 +11679,21 @@ document.addEventListener('pointercancel', khLkEnd);
 /* ===== CHẤT LƯỢNG VẬN HÀNH (bản 2026-11-05-chatluong2) =====
    Lấy đúng danh sách đơn của tab "Kế hoạch giao nhận" (ltBuild: giao/thu theo booking + giờ xếp tay + đơn phát sinh,
    bỏ đơn đang ẩn và đơn "để sau") cho từng ngày trong khoảng, rồi thống kê theo 2 ca:
-     Ca sáng 8h–14h · Ca chiều 14h–20h.
+     Ca sáng 7h–13h · Ca chiều 13h–19h.
    Mỗi lượt giao/nhận chiếm KH_JOB phút (30') tính từ giờ đi làm — giống cách Kế hoạch hiện "Trống …".
    Khoảng trống = phần còn lại của ca không có lượt nào. "Trống dùng được" = khoảng liền ≥ KH_FREE phút.
    Chỉ đọc dữ liệu, không ghi gì vào DB. */
-const CL_CA = [{ k: 's', ten: 'Ca sáng', a: 480, b: 840, lab: '8h – 14h' }, { k: 'c', ten: 'Ca chiều', a: 840, b: 1200, lab: '14h – 20h' }];
+const CL_CA = [{ k: 's', ten: 'Ca sáng', a: 420, b: 780, lab: '7h – 13h' }, { k: 'c', ten: 'Ca chiều', a: 780, b: 1140, lab: '13h – 19h' }];
 const CL_SLOT = 30;   // dải "khoảng trống" chia ô 30 phút
 let clFrom = null, clTo = null, clPreset = '30', clEmpty = false;
 // Khoá riêng cho mục này — chỉ lưu MÃ BĂM SHA-256 của mật khẩu, không để mật khẩu thật trong code.
 // Đổi mật khẩu: chạy  echo -n "matkhaumoi" | sha256sum  rồi dán vào CL_PASS_HASH.
 const CL_PASS_HASH = 'e5729c334407919cba6e4d542760d85879b5be862bef85ec472bcc03ae862489';
-let clUnlocked = false;   // chỉ mở trong phiên này; tải lại trang hoặc bấm "Khoá" là phải nhập lại
+let clUnlocked = true;   // 01/12/2026: bỏ mật khẩu — bấm vào tab là xem được (khoá cũ để lại phòng khi cần bật lại: đặt false)
+//   // chỉ mở trong phiên này; tải lại trang hoặc bấm "Khoá" là phải nhập lại
 async function clHash(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function clLockHtml(err){
-  return '<div class="cl-box" style="max-width:420px;margin:40px auto;text-align:center;padding:28px 24px">'
+  return '<div class="cl-box" style="max-width:480px;margin:40px auto;text-align:center;padding:28px 24px">'
     + '<div style="font-size:34px">🔒</div><h3 style="font-size:18px;margin:8px 0 4px">Chất lượng vận hành</h3>'
     + '<p class="cl-note">Khu vực bảo mật — nhập mật khẩu để xem.</p>'
     + '<form id="clLockF" autocomplete="off" style="display:flex;gap:8px;justify-content:center"><input type="password" id="clPw" placeholder="Mật khẩu" style="height:40px;border:1px solid #D0D5DD;border-radius:10px;padding:0 12px;font-size:15px;flex:1;min-width:0">'
@@ -11726,16 +11748,16 @@ function clDiff(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Date(a
 
 function clCompute(){
   const days = clDays(clFrom, clTo), rows = [];
-  const hour = []; for (let h = 8; h < 20; h++) hour.push({ h, giao: 0, thu: 0 });
-  const nSlot = (1200 - 480) / CL_SLOT, slotFree = new Array(nSlot).fill(0);
+  const hour = []; for (let h = 7; h < 19; h++) hour.push({ h, giao: 0, thu: 0 });
+  const nSlot = (1140 - 420) / CL_SLOT, slotFree = new Array(nSlot).fill(0);
   let outside = 0, occ = 0;
   days.forEach(D => {
     const jobs = clDayJobs(D);
     if (!jobs.length && !clEmpty) return;
     const sh = CL_CA.map(ca => clShift(jobs, ca));
-    jobs.forEach(j => { const h = Math.floor(j.t / 60); if (h >= 8 && h < 20) hour[h - 8][j.kind]++; else outside++; });
-    const busy = clBusy(jobs, 480, 1200);
-    for (let i = 0; i < nSlot; i++) { const a = 480 + i * CL_SLOT, b = a + CL_SLOT; if (!busy.some(v => v[0] < b && v[1] > a)) slotFree[i]++; }
+    jobs.forEach(j => { const h = Math.floor(j.t / 60); if (h >= 7 && h < 19) hour[h - 7][j.kind]++; else outside++; });
+    const busy = clBusy(jobs, 420, 1140);
+    for (let i = 0; i < nSlot; i++) { const a = 420 + i * CL_SLOT, b = a + CL_SLOT; if (!busy.some(v => v[0] < b && v[1] > a)) slotFree[i]++; }
     occ += XE_THAT.length ? clRentedOn(D) / XE_THAT.length : 0;
     rows.push({ D, jobs, sh });
   });
@@ -11772,7 +11794,7 @@ function renderChatLuong(){
   const pre = (k, t) => '<button data-cl="pre" data-v="' + k + '" class="' + (clPreset === k ? 'on' : '') + '">' + t + '</button>';
   const h = [];
   h.push('<div class="cl-head"><div><div class="cl-title">Chất lượng vận hành</div><div class="cl-sub">Lấy từ Kế hoạch giao nhận · ' + n + ' ngày có lịch / ' + C.nDays + ' ngày (' + clDM(clFrom) + ' – ' + clDM(clTo) + ') · mỗi lượt giao/nhận tính ' + KH_JOB + ' phút</div></div>'
-    + '<div class="cl-ctrl"><button data-cl="lock" title="Khoá lại mục này">🔒 Khoá</button>' + pre('7', '7 ngày') + pre('30', '30 ngày') + pre('m', 'Tháng này') + pre('pm', 'Tháng trước')
+    + '<div class="cl-ctrl">' + pre('7', '7 ngày') + pre('30', '30 ngày') + pre('m', 'Tháng này') + pre('pm', 'Tháng trước')
     + '<input type="date" id="clF" value="' + clFrom + '" aria-label="Từ ngày"><span style="color:var(--cl-muted)">→</span><input type="date" id="clT" value="' + clTo + '" aria-label="Đến ngày">'
     + '<label><input type="checkbox" id="clE"' + (clEmpty ? ' checked' : '') + '>Tính cả ngày không có đơn</label></div></div>');
   if (!n) { app.innerHTML = h.join('') + '<div class="cl-box cl-empty">Khoảng ngày này chưa có lượt giao/nhận nào.</div>'; return; }
@@ -11809,7 +11831,7 @@ function renderChatLuong(){
   const peakSet = new Set(rank.slice(0, 2).map(x => x.h));
   const pkCa = CL_CA.map(ca => hr.filter(x => x.h * 60 >= ca.a && x.h * 60 < ca.b).sort((a, b) => b.tot - a.tot)[0]);
   h.push('<div class="cl-box"><h3>Khung giờ cao điểm</h3><p class="cl-note">Số lượt trung bình mỗi ngày theo giờ đi làm trong Kế hoạch (giờ xếp tay nếu có, không thì giờ hẹn của booking).'
-    + (C.outside ? ' Có ' + C.outside + ' lượt nằm ngoài 8h–20h, không tính vào biểu đồ.' : '') + '</p>');
+    + (C.outside ? ' Có ' + C.outside + ' lượt nằm ngoài 7h–19h, không tính vào biểu đồ.' : '') + '</p>');
   h.push('<div class="cl-chart"><div class="cl-sep"><span>Ca chiều →</span></div>');
   hr.forEach(x => {
     const tip = ltPad(x.h) + ':00 – ' + ltPad(x.h + 1) + ':00<br>Trung bình ' + clR1(x.tot) + ' lượt/ngày<br>Giao ' + clR1(x.g) + ' · Nhận ' + clR1(x.t) + '<br>Tổng ' + x.raw + ' lượt / ' + n + ' ngày';
@@ -11832,11 +11854,11 @@ function renderChatLuong(){
   if (st >= 0 && sf.length - st >= 2) runs.push([st, sf.length]);
   const tight = sf.map((p, i) => [p, i]).filter(z => z[0] < .3).map(z => z[1]);
   h.push('<div class="cl-box"><h3>Khoảng trống của các ca</h3><p class="cl-note">Mỗi ô là 30 phút. Màu càng xanh = càng nhiều ngày ô đó không có lượt nào (nhân viên rảnh). Rê chuột để xem số ngày.</p>');
-  h.push('<div class="cl-heat">' + sf.map((p, i) => { const a = 480 + i * CL_SLOT; return '<i style="background:' + shade(p) + '" data-tip="' + ltFmt(a) + ' – ' + ltFmt(a + CL_SLOT) + '<br>Trống ' + C.slotFree[i] + '/' + n + ' ngày (' + Math.round(p * 100) + '%)"></i>'; }).join('') + '</div>');
+  h.push('<div class="cl-heat">' + sf.map((p, i) => { const a = 420 + i * CL_SLOT; return '<i style="background:' + shade(p) + '" data-tip="' + ltFmt(a) + ' – ' + ltFmt(a + CL_SLOT) + '<br>Trống ' + C.slotFree[i] + '/' + n + ' ngày (' + Math.round(p * 100) + '%)"></i>'; }).join('') + '</div>');
   h.push('<div class="cl-hx">' + hr.map(x => '<span>' + x.h + 'h</span>').join('') + '</div>');
   h.push('<div class="cl-scale">Trống ít <i style="background:#FDA29B"></i><i style="background:#FEF0C7"></i><i style="background:#A6F4C5"></i><i style="background:#32D583"></i><i style="background:#039855"></i> Trống nhiều</div>');
-  h.push('<div class="cl-tags">' + (runs.length ? runs.map(r => '<span class="cl-tag">Thường trống ' + ltFmt(480 + r[0] * CL_SLOT) + ' – ' + ltFmt(480 + r[1] * CL_SLOT) + '</span>').join('') : '<span class="cl-tag" style="background:#F2F4F7;color:#344054">Không có khung ≥ 1 tiếng trống đều đặn</span>')
-    + (tight.length ? '<span class="cl-tag busy">Hay kín: ' + tight.map(i => ltFmt(480 + i * CL_SLOT)).join(', ') + '</span>' : '') + '</div></div>');
+  h.push('<div class="cl-tags">' + (runs.length ? runs.map(r => '<span class="cl-tag">Thường trống ' + ltFmt(420 + r[0] * CL_SLOT) + ' – ' + ltFmt(420 + r[1] * CL_SLOT) + '</span>').join('') : '<span class="cl-tag" style="background:#F2F4F7;color:#344054">Không có khung ≥ 1 tiếng trống đều đặn</span>')
+    + (tight.length ? '<span class="cl-tag busy">Hay kín: ' + tight.map(i => ltFmt(420 + i * CL_SLOT)).join(', ') + '</span>' : '') + '</div></div>');
 
   // ---- gợi ý nhập xe ----
   const capDay = caStat.reduce((s, x) => s + x.cap, 0), L = C.avgLen || 1;
@@ -11854,10 +11876,10 @@ function renderChatLuong(){
     + '</div><div class="cl-advice">' + adv + '</div></div>');
 
   // ---- từng ngày ----
-  const strip = r => '<div class="cl-strip"><span class="mid"></span>' + r.jobs.filter(j => j.t < 1200 && j.t + KH_JOB > 480).map(j => { const a = Math.max(480, j.t), b = Math.min(1200, j.t + KH_JOB); return '<i style="left:' + ((a - 480) / 720 * 100) + '%;width:' + ((b - a) / 720 * 100) + '%;background:' + (j.kind === 'giao' ? 'var(--cl-giao)' : 'var(--cl-thu)') + ';opacity:.9" title="' + ltFmt(j.t) + ' ' + (j.kind === 'giao' ? 'Giao ' : 'Nhận ') + ltEsc(j.xe) + '"></i>'; }).join('') + '</div>';
+  const strip = r => '<div class="cl-strip"><span class="mid"></span>' + r.jobs.filter(j => j.t < 1140 && j.t + KH_JOB > 420).map(j => { const a = Math.max(420, j.t), b = Math.min(1140, j.t + KH_JOB); return '<i style="left:' + ((a - 420) / 720 * 100) + '%;width:' + ((b - a) / 720 * 100) + '%;background:' + (j.kind === 'giao' ? 'var(--cl-giao)' : 'var(--cl-thu)') + ';opacity:.9" title="' + ltFmt(j.t) + ' ' + (j.kind === 'giao' ? 'Giao ' : 'Nhận ') + ltEsc(j.xe) + '"></i>'; }).join('') + '</div>';
   const gl = s => s.use.length ? s.use.map(g => ltFmt(g[0]) + '–' + ltFmt(g[1])).join(', ') : '<span style="color:var(--cl-muted)">—</span>';
   const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  h.push('<div class="cl-box"><h3>Chi tiết từng ngày</h3><p class="cl-note">Dải màu 8h → 20h (vạch giữa là 14h): <span class="cl-dot" style="background:var(--cl-giao)"></span>giao · <span class="cl-dot" style="background:var(--cl-thu)"></span>nhận · nền xanh nhạt là thời gian trống. Bấm một ngày để mở Kế hoạch ngày đó.</p><div class="cl-tw"><table class="cl-tbl"><thead><tr><th>Ngày</th><th>8h → 20h</th>'
+  h.push('<div class="cl-box"><h3>Chi tiết từng ngày</h3><p class="cl-note">Dải màu 7h → 19h (vạch giữa là 13h): <span class="cl-dot" style="background:var(--cl-giao)"></span>giao · <span class="cl-dot" style="background:var(--cl-thu)"></span>nhận · nền xanh nhạt là thời gian trống. Bấm một ngày để mở Kế hoạch ngày đó.</p><div class="cl-tw"><table class="cl-tbl"><thead><tr><th>Ngày</th><th>8h → 20h</th>'
     + '<th class="num">Sáng G/N</th><th class="num">Trống</th><th>Khoảng trống sáng</th><th class="num">Chiều G/N</th><th class="num">Trống</th><th>Khoảng trống chiều</th></tr></thead><tbody>');
   rows.slice().reverse().forEach(r => {
     const s = r.sh[0], c = r.sh[1], wd = DOW[new Date(r.D + 'T12:00:00').getDay()];
