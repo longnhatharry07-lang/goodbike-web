@@ -1,6 +1,6 @@
 // Service Worker cho GOODBIKE PWA
 // Tăng số phiên bản này mỗi khi bạn cập nhật app để buộc làm mới cache.
-const VERSION = 'goodbike-2026-12-01-nhoi';
+const VERSION = 'goodbike-2026-12-05-dongbo';
 const APP_SHELL = [
   './',
   './index.html',

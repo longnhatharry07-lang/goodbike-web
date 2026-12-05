@@ -4113,7 +4113,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-01-nhoi';
+const BAN_APP='2026-12-05-dongbo';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -10429,8 +10429,17 @@ function ltBuild(){
   LT = { items, byId, srvDone, P, top, list, hiddenItems };
 }
 const ltById = id => LT.byId[id];
-const ltT = x => x.kind === 'grp' ? Math.min.apply(null, x.members.map(m => ltT(m))) : (LT.P.times[x.id] != null ? LT.P.times[x.id] : x.t);
-const ltMoved = x => LT.P.times[x.id] != null && LT.P.times[x.id] !== x.t;
+// ĐỒNG BỘ GIỜ (2026-12-05): giờ GIAO của booking chỉ có MỘT nguồn là booking (dplan/dtime).
+// Giờ xếp tay cũ trong kế hoạch (P.times) không còn đè lên giờ giao booking.
+// Giờ THU xếp tay vẫn dùng được, nhưng tự bỏ nếu giờ trả trong booking đã đổi sau lúc xếp (P.tb = giờ booking lúc xếp).
+const ltOv = x => {
+  const P = LT.P, v = P.times[x.id]; if (v == null) return null;
+  if (x.bk && x.kind === 'giao') return null;
+  if (x.bk && P.tb && P.tb[x.id] != null && P.tb[x.id] !== x.t) return null;
+  return v;
+};
+const ltT = x => x.kind === 'grp' ? Math.min.apply(null, x.members.map(m => ltT(m))) : (ltOv(x) != null ? ltOv(x) : x.t);
+const ltMoved = x => ltOv(x) != null && ltOv(x) !== x.t;
 function ltDone(id){
   const g = LT.byId[id];
   if (g && g.kind === 'grp') { const vs = g.members.map(m => ltDone(m.id)); return vs.some(z => z == null) ? null : Math.max.apply(null, vs); }
@@ -10692,7 +10701,7 @@ function ltPlanDesk(all){
               : '<div class="kh-addr">' + (side === 'ps' ? '<b style="color:var(--lt-orange)">Phát sinh</b> · ' : '') + ltEsc(x.addr) + '</div>')
       + (LT.P.notes[id] || ltNoteOpen[id] ? '<label class="kh-note kh-note1">Ghi chú<input data-ltnote="' + id + '" value="' + ltEsc(LT.P.notes[id] || '') + '" placeholder="Ghi chú cho nhân viên" autocomplete="off"></label>'
           : (x.hidden ? '' : '<div><button class="lt-mini" data-lt="addnote" data-v="' + id + '">+ Ghi chú</button></div>'))
-      + (done ? '<span class="lt-note">đã xong</span>' : '')
+      + (done ? '<span class="lt-note">đã xong lúc ' + ltFmt(ltDone(id)) + (x.kind !== 'thu' && ltDone(id) !== ltT(x) ? ' (hẹn ' + ltFmt(ltT(x)) + ')' : '') + '</span>' : '')
       + (w[id] ? '<div class="lt-warn">' + ltEsc(w[id]) + '</div>' : '')
       + (x.hidden ? '<span class="lt-note">Đang ẩn · không có trong lịch của nhân viên</span>' : (!done && ltCanPark(x) ? '<div><button class="lt-mini" data-lt="park" data-v="' + id + '">' + LT_PARK + 'Để sau</button></div>' : ''))
       + '</div>';
@@ -11235,8 +11244,9 @@ document.addEventListener('click', e => {
   if (a === 'time') {
     const x = ltById(v), isExtra = !x.bk, run = ltCtx === 'run'; ltEditId = v;
     ltSheet('<h2>' + LT_TYPE[x.kind][0] + ' ' + ltEsc(x.xe) + '</h2><div class="lt-sub">' + ltEsc(x.addr) + '</div>'
-      + (isExtra || run ? '' : '<div style="display:flex;justify-content:space-between;background:#F2F4F7;border-radius:12px;padding:12px 14px;font-size:15px"><span>Giờ trong booking</span><b>' + ltFmt(x.t) + '</b></div>')
-      + '<label class="lt-fld">' + (isExtra ? 'Giờ' : (run ? 'Giờ đi làm' : 'Giờ đi làm theo kế hoạch')) + '<input id="lt_time" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="' + ltFmt(ltT(x)) + '" autocomplete="off"></label>' + ltBtns('savetime', 'Lưu giờ')
+      + (isExtra || run || x.kind === 'giao' ? '' : '<div style="display:flex;justify-content:space-between;background:#F2F4F7;border-radius:12px;padding:12px 14px;font-size:15px"><span>Giờ trong booking</span><b>' + ltFmt(x.t) + '</b></div>')
+      + (!isExtra && x.kind === 'giao' ? '<div style="background:#EEF4FF;color:#1D3F8F;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600">Giờ giao đồng bộ với booking: đổi ở đây là đổi luôn giờ giao trong booking.</div>' : '')
+      + '<label class="lt-fld">' + (isExtra ? 'Giờ' : (!isExtra && x.kind === 'giao' ? 'Giờ giao xe' : (run ? 'Giờ đi làm' : 'Giờ đi làm theo kế hoạch'))) + '<input id="lt_time" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="' + ltFmt(ltT(x)) + '" autocomplete="off"></label>' + ltBtns('savetime', 'Lưu giờ')
       + (!isExtra && !run && ltMoved(x) ? '<button class="lt-link" style="text-align:center" data-lt="resettime" data-v="' + v + '">Về giờ booking (' + ltFmt(x.t) + ')</button>' : '')
       + (x.bk ? '<button class="lt-link" style="text-align:center;color:#344054" data-lt="openbk" data-v="' + x.bk + '">Mở booking</button>' : '<button class="lt-link" style="text-align:center;color:#B42318" data-lt="delitem" data-v="' + v + '">Xoá đơn này</button>'));
     return;
@@ -11249,11 +11259,20 @@ document.addEventListener('click', e => {
       t = ltParse(document.getElementById('lt_time').value);
       if (t == null) { document.getElementById('lt_time').classList.add('bad'); document.getElementById('lt_err').textContent = 'Gõ giờ dạng 8, 830, 8:30 hoặc 17h30.'; return; }
     }
-    if (x.bk && t === x.t) delete P.times[id]; else P.times[id] = t;
+    P.tb = P.tb || {};
+    if (x.bk && x.kind === 'giao') {
+      // giao: ghi thẳng vào booking để sơ đồ, booking, lịch trình, web bán hàng cùng một giờ
+      const b = (DB.bookings || []).find(z => z.id === x.bk);
+      if (b) { b.dplan = ltFmt(t); if (b.status !== 'danhan' && b.status !== 'datra') b.dtime = ltFmt(t); x.t = t; }
+      delete P.times[id]; delete P.tb[id];
+    } else if (x.bk && t === x.t) { delete P.times[id]; delete P.tb[id]; }
+    else { P.times[id] = t; if (x.bk) P.tb[id] = x.t; }
     if (!x.bk) { const e2 = P.extra.find(z => z.id === id); if (e2) { e2.t = t; delete P.times[id]; } }
     const ord = ltOrder().filter(k => k !== id);
     if (!P.parked[id] && !LT.top[id]) P.order = ltPlace(ord, id, t);
-    ltCloseSheet(); ltPut(P); return;
+    ltCloseSheet(); ltPut(P);
+    if (x.bk && x.kind === 'giao') { try { renderAll(); } catch (e) { console.warn('dongbo gio', e); } }
+    return;
   }
   if (a === 'split') {
     const g = ltById(v); if (!g || g.kind !== 'grp') return;
