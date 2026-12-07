@@ -19,7 +19,7 @@
    Máy đã đăng nhập nhân viên bị KHOÁ vào app nhân viên: mở index.html (hay link ?nv=1 cũ) đều chuyển sang nhanvien.html.
    Chỉ mật khẩu Kế toán mới mở khoá được máy đó. */
 (function(){
-  if(/nhanvien2?\.html$/i.test(location.pathname) || /[?&]xem=/.test(location.search)) return;
+  if(/nhanvien2?\.html$/i.test(location.pathname) || /[?&](xem|ndt)=/.test(location.search)) return;
   var khoa=false; try{ khoa=localStorage.getItem('gb_nvDevice')==='1' && localStorage.getItem('gb_owner')!=='1'; }catch(e){}
   if(khoa || /[?&]nv=/.test(location.search)){
     document.documentElement.style.display='none';
@@ -1190,6 +1190,17 @@
   body.viewmode .ct-needs{cursor:default}
   body.viewmode #view-contacts .ct-origin a{color:var(--muted);text-decoration:none}
   body.viewmode .ct-needs .empty{color:var(--muted);background:#f1f5f9;border-color:var(--line)}
+  /* Link NHÀ ĐẦU TƯ (?ndt=2): chỉ 5 mục, không nút sửa */
+  body.ndtmode #tabs .tab:not([data-t="timeline"]):not([data-t="thuchi"]):not([data-t="revenue"]):not([data-t="profit"]):not([data-t="chatluong"]):not(.gb-more),
+  body.ndtmode #tabs .nav-lab,body.ndtmode #accGroupLabel,body.ndtmode #accToggle,
+  body.ndtmode #addBk,body.ndtmode #doanBtn,body.ndtmode #adminLock,body.ndtmode #changePass,body.ndtmode #ndtShare,
+  body.ndtmode #tlpAdd,body.ndtmode #tlpDoan,body.ndtmode .cn-btn .cn-v,body.ndtmode #lsFab,
+  body.ndtmode #chotBtn,body.ndtmode .dtg-goal,body.ndtmode #revSrcMgr,body.ndtmode #view-timeline .ndt-hint{display:none !important}
+  body.ndtmode .cn-btn{pointer-events:none}
+  body.ndtmode .view-badge{background:#EEF2FF;color:#3730A3}
+  body.viewpending #lsFab{display:none !important}
+  body.ndtmode #timeline .bar,body.ndtmode #timeline .cell{cursor:default}
+  body.ndtmode #clApp [data-cl="day"]{pointer-events:none}
   .view-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;margin-left:8px}
   .ct-plus{flex:0 0 auto;width:40px;padding:0;font-size:20px;font-weight:800;line-height:1;background:#F2F4F7;color:var(--brand-d);border:1px solid #D0D5DD}
   .ct-plus:hover{background:#E4E7EC;filter:none}
@@ -1946,6 +1957,7 @@ body.gb-shell #tabs .tab.gb-more{display:none}
     <button class="primary" id="doanBtn" onclick="doanOpen()">👥 Booking đoàn</button>
     <button class="ghost" id="adminLock" style="display:none">🔓 Khoá nội bộ</button>
     <button class="ghost" id="changePass" style="display:none">Đổi MK</button>
+    <button class="ghost" id="ndtShare" style="display:none" title="Link chỉ xem cho nhà đầu tư">🔗 Link nhà đầu tư</button>
   </div>
 </header>
 
@@ -1978,7 +1990,7 @@ body.gb-shell #tabs .tab.gb-more{display:none}
     <div class="card">
       <div class="row">
         <h2 style="margin:0">Sơ đồ xe — <span id="tlMonthLabel"></span></h2>
-        <span class="muted">Bấm vào ô trống để thêm booking, bấm vào thanh để sửa.</span>
+        <span class="muted ndt-hint">Bấm vào ô trống để thêm booking, bấm vào thanh để sửa.</span>
         <div class="row" style="margin-left:auto;gap:8px">
           <input type="date" id="tlRangeFrom" title="Từ ngày">
           <span class="muted">→</span>
@@ -2569,6 +2581,31 @@ body.gb-shell #tabs .tab.gb-more{display:none}
       Chỉ gửi link cho người bạn tin tưởng. Muốn chặn thật thì phải phân quyền ở máy chủ Supabase.
     </div>
     <div class="ct-mft"><button id="ctShare_off">Tắt chia sẻ</button><button class="ct-pri" id="ctShare_save">Lưu mật khẩu</button></div>
+  </div>
+</div>
+<!-- Link NHÀ ĐẦU TƯ (?ndt=2): chỉ xem 5 mục của một chi nhánh -->
+<div class="overlay" id="ndtOverlay">
+  <div class="modal" style="width:min(540px,100%)">
+    <h2 style="margin:0 0 10px;font-size:17px">🔗 Link nhà đầu tư — <span id="ndt_cn"></span></h2>
+    <div class="muted" style="font-size:13px;line-height:1.6;margin-bottom:12px">
+      Người mở link chỉ thấy dữ liệu của <b id="ndt_cn2"></b>, gồm 5 mục:
+      <b>Sơ đồ xe · Thu tiền · Tổng doanh thu · Lãi hàng tháng · Chất lượng vận hành</b>.
+      Không sửa được gì, không mở được chi tiết booking, <b>số điện thoại khách luôn bị ẩn</b>, không xem được chi nhánh khác.
+    </div>
+    <div class="ct-form">
+      <div class="full"><label class="lb">Mật khẩu nhà đầu tư (đặt khác mật khẩu Kế toán)</label>
+        <div style="display:flex;gap:6px"><input id="ndt_pass" placeholder="VD: vongthi2026" style="flex:1;min-width:0">
+          <button class="ct-btn" id="ndt_gen" title="Tạo mật khẩu ngẫu nhiên">🎲</button></div></div>
+      <div class="full"><label class="lb">Link gửi nhà đầu tư</label>
+        <div style="display:flex;gap:6px"><input id="ndt_link" readonly style="flex:1;min-width:0">
+          <button class="ct-btn" id="ndt_copy">Copy</button></div></div>
+      <div class="full muted" id="ndt_state" style="font-size:12.5px"></div>
+    </div>
+    <div class="muted" style="font-size:12px;line-height:1.55;margin-top:12px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:9px 11px">
+      ⚠️ Đây là khoá ở phần màn hình: đủ để nhà đầu tư chỉ xem đúng 5 mục, nhưng người biết kỹ thuật vẫn có thể lấy dữ liệu gốc.
+      Muốn chặn thật thì phải phân quyền ở máy chủ Supabase.
+    </div>
+    <div class="ct-mft"><button id="ndt_off">Tắt link</button><button class="ct-pri" id="ndt_save">Lưu mật khẩu</button></div>
   </div>
 </div>
 <!-- Thêm nguồn khách nhanh (dùng ở form booking và tab Thống kê KH liên hệ) -->
@@ -3395,7 +3432,7 @@ function doanTlHover(tl){
 
 /* ---- Hộp TẠO ĐOÀN / THÊM XE VÀO ĐOÀN ---- */
 let dnSel=new Set(), dnMode='gop', dnAddTo=null;
-function doanOpen(pre){
+function doanOpen(pre){ if(ndtMode) return;
   if(dnRO()){ alert('Đang ở chế độ chỉ xem.'); return; }
   pre=pre||{}; dnAddTo=pre.addTo||null;
   const ds=pre.arrive||todayStr(), set=(id,v)=>{ document.getElementById(id).value=v==null?'':v; };
@@ -3754,7 +3791,7 @@ const bmSvg=k=>'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stro
 const bmTouch=()=>!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
 let bmId=null;
 function bmClose(){ ['bmMenu','bmBg'].forEach(i=>{ const e=document.getElementById(i); if(e) e.remove(); }); bmId=null; }
-function bmOpen(id,x,y,opt){
+function bmOpen(id,x,y,opt){ if(ndtMode) return;
   bmClose();
   const b=(DB.bookings||[]).find(z=>z.id===id); if(!b) return;
   bmId=id;
@@ -3875,12 +3912,15 @@ document.addEventListener('scroll',()=>{ const m=document.getElementById('bmMenu
      Vì kind khác 'bookings' nên Apps Script web bán hàng và thông báo đẩy "đơn mới" KHÔNG đụng tới CN2.
    · Trong app (DB) mọi thứ y hệt nhau — chỉ tầng đọc/ghi máy chủ thêm/bỏ tiền tố.
    · Chọn chi nhánh: nút 📍 cạnh nút đồng bộ (nhớ theo máy, localStorage gb_chiNhanh), hoặc link ?cn=2 / ?cn=1. */
-const CHI_NHANH=[{so:'1',ten:'Kim Mã',p:''},{so:'2',ten:'Chi nhánh 2',p:'cn2:'}];
+const CHI_NHANH=[{so:'1',ten:'Kim Mã',p:''},{so:'2',ten:'64 Võng Thị',p:'cn2:'}];   // 08/12/2026: CN2 đổi tên → 64 Võng Thị
+/* Link NHÀ ĐẦU TƯ (?ndt=2): khoá cứng vào 1 chi nhánh, KHÔNG ghi gb_chiNhanh (máy người xem không bị đổi chi nhánh) */
+const NDT_CN=(function(){ try{ const v=new URLSearchParams(location.search).get('ndt'); if(v==null) return null; return CHI_NHANH.some(c=>c.so===v)?v:'2'; }catch(e){ return null; } })();
+var ndtMode=false;            // true sau khi nhập đúng mật khẩu nhà đầu tư
 /* App nhân viên gắn cứng chi nhánh: nhanvien.html (mũ đỏ) = Kim Mã, nhanvien2.html (mũ xanh) = Chi nhánh 2.
    Không ghi vào localStorage → máy chủ mở app nhân viên xong quay về app quản lý vẫn giữ chi nhánh đang chọn. */
 const CN_KHOA=/nhanvien2\.html$/i.test(location.pathname)?'2':(/nhanvien\.html$/i.test(location.pathname)?'1':null);
 const CN=(function(){
-  let s=CN_KHOA;
+  let s=CN_KHOA||NDT_CN;
   if(s) return CHI_NHANH.find(c=>c.so===s);
   try{ const u=new URLSearchParams(location.search).get('cn'); if(u && CHI_NHANH.some(c=>c.so===u)){ s=u; localStorage.setItem('gb_chiNhanh',u); } }catch(e){}
   if(!s){ try{ s=localStorage.getItem('gb_chiNhanh'); }catch(e){} }
@@ -4113,7 +4153,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-05-dongbo';
+const BAN_APP='2026-12-08-ndt';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -4492,7 +4532,8 @@ async function sbInit(){
     try{ renderAll(); }catch(e){ console.warn(e); }
     setTimeout(function(){ try{ scrollTimelineToToday(); }catch(e){} },80);
     try{ chayDonRacQuy(); }catch(e){ console.warn(e); }
-    if(VIEW_ASK){ try{ ctAskViewPass(); }catch(e){ console.warn('view',e); } }   // link ?xem=1 → hỏi mật khẩu chỉ xem
+    if(NDT_CN){ try{ ndtAskPass(); }catch(e){ console.warn('ndt',e); } }        // link ?ndt=2 → hỏi mật khẩu nhà đầu tư
+    else if(VIEW_ASK){ try{ ctAskViewPass(); }catch(e){ console.warn('view',e); } }   // link ?xem=1 → hỏi mật khẩu chỉ xem
     else if(NV_ASK){ try{ nvAskPass(); }catch(e){ console.warn('nv',e); } }     // link ?nv=1 → app nhân viên
     sbStatus('Đã đồng bộ '+gio(),'ok');
     sb.channel('gb_items')
@@ -4721,6 +4762,7 @@ const ACC_TABS=['revenue','chi','profit','funds','assets','phantich','websync'];
 const OP_TABS=[];
 const ADMIN_TABS=ACC_TABS.concat(OP_TABS);
 function switchTab(t){
+  if(ndtMode && !NDT_TABS.includes(t)) return;   // link nhà đầu tư: chỉ 5 mục
   if(typeof nvMode!=='undefined' && nvMode && t!=='lichtrinh' && t!=='ship') t='lichtrinh';   // app nhân viên: chỉ có Lịch trình + Tiền ship
   if(ACC_TABS.includes(t) && !accUnlocked){pendingTab=t;openAdmin('acc');return;}
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.t===t));
@@ -4749,6 +4791,7 @@ function updateTabLocks(){
   document.getElementById('accToggle').style.display=accUnlocked?'none':'';
   document.getElementById('adminLock').style.display=accUnlocked?'':'none';
   document.getElementById('changePass').style.display=accUnlocked?'':'none';
+  const ns=document.getElementById('ndtShare'); if(ns) ns.style.display=(accUnlocked&&!ndtMode)?'':'none';
 }
 function openAdmin(target){
   unlockTarget='acc';
@@ -6460,7 +6503,7 @@ function hdPayPanel(b){
     openHoaDon(b.id,hdCtx);
   });
 }
-async function openHoaDon(id,ctx){
+async function openHoaDon(id,ctx){ if(ndtMode) return;
   hdCtx=ctx||null;
   const b=(DB.bookings||[]).find(x=>x.id===id); if(!b) return;
   if(typeof qrcode==='undefined'){ try{ await loadScriptOnce(HD_LIB_QR); }catch(e){ console.warn('qr lib',e); } }
@@ -7058,7 +7101,7 @@ function renderSrcMgr(){
     renderAll();save();renderSrcMgr();
   });
 }
-function openSrcMgr(){ renderSrcMgr(); document.getElementById('srcMgrOverlay').classList.add('open'); }
+function openSrcMgr(){ if(ndtMode) return; renderSrcMgr(); document.getElementById('srcMgrOverlay').classList.add('open'); }
 document.getElementById('srcAddBtn').onclick=()=>{
   const n=document.getElementById('srcNewName').value.trim(), c=document.getElementById('srcNewColor').value;
   if(!n){alert('Nhập tên nguồn.');return;}
@@ -7273,7 +7316,7 @@ function wirePlaceInputs(){
     a.addEventListener('blur',()=>fill(false));
   });
 }
-function openBooking(id,prefill,schedKind){
+function openBooking(id,prefill,schedKind){ if(ndtMode) return;
   if(typeof nvMode!=='undefined' && nvMode) return;   // app nhân viên: không mở chi tiết booking
   editingBk=id; bkSchKind=schedKind||null; khNewAt=null;
   const del=document.getElementById('bkDelete');
@@ -7677,7 +7720,7 @@ function renderSwapCol(side){
   el.querySelectorAll('.sf').forEach(inp=>inp.onchange=()=>{o[inp.dataset.k]=inp.value;renderSwapCol(side);});
   el.querySelectorAll('.sdp').forEach(inp=>inp.oninput=()=>{const v=+inp.value||0;if(v>0)o.prices[inp.dataset.d]=v;else delete o.prices[inp.dataset.d];document.getElementById('swapTot-'+side).textContent=fmtVND(swapTot(o))+'đ';});
 }
-function openSwap(id){
+function openSwap(id){ if(ndtMode) return;
   const b=DB.bookings.find(x=>x.id===id); if(!b)return;
   swapOldId=id;
   document.getElementById('swapGuest').textContent=(b.guest||b.src||'')+' · '+b.xe;
@@ -7732,7 +7775,7 @@ document.getElementById('swapSave').onclick=()=>{
 /* ============ EXPENSE MODAL ============ */
 let editingExp=null;
 const expOv=document.getElementById('expOverlay');
-function openExp(id){
+function openExp(id){ if(ndtMode) return;
   editingExp=id;
   const del=document.getElementById('expDelete');
   if(id){const e=DB.expenses.find(x=>x.id===id);document.getElementById('expTitle').textContent='Sửa khoản chi';
@@ -8010,7 +8053,7 @@ function chotRender(){
     ? `<button class="danger" style="margin-right:auto" onclick="chotHuy('${M}')">Huỷ chốt</button><button class="primary" onclick="document.getElementById('chotOverlay').classList.remove('open')">Đóng</button>`
     : `<button class="chot-btn" onclick="document.getElementById('chotOverlay').classList.remove('open')">Hủy</button><button class="primary" onclick="chotThucHien('${M}')">Chốt tháng ${ten}</button>`;
 }
-function openChot(M){
+function openChot(M){ if(ndtMode) return;
   const inp=document.getElementById('chotMonth');
   inp.value=M||curMonth; inp.onchange=chotRender;
   chotRender(); document.getElementById('chotOverlay').classList.add('open');
@@ -8516,7 +8559,7 @@ let editingVeh=null;
 const vehOv=document.getElementById('vehOverlay');
 function vf(k,v){const el=document.getElementById('vi_'+k);if(v!==undefined)el.value=v;return el.value;}
 function updateVehDot(){ const dot=document.getElementById('vi_dot'); if(dot) dot.style.background=(vf('mau')||'').trim()||'transparent'; }
-function openVehInfo(id){
+function openVehInfo(id){ if(ndtMode) return;
   editingVeh=id;
   const v=VEHICLES.find(x=>x.id===id)||{};
   const base=v.typ||'';
@@ -8617,7 +8660,7 @@ function xmSync(fromWeb){
   const idEl=document.getElementById('xm_id');
   if(!idEl.value.trim() || idEl.dataset.auto==='1'){ const g=xmGoiYTen(typ,web); if(g){ idEl.value=g; idEl.dataset.auto='1'; } }
 }
-function openXeMoi(){
+function openXeMoi(){ if(ndtMode) return;
   if((typeof viewMode!=='undefined'&&viewMode)||(typeof nvMode!=='undefined'&&nvMode)) return;
   apFleet(); xmFillTyp();
   const idEl=document.getElementById('xm_id'); idEl.value=''; idEl.dataset.auto='';
@@ -8716,7 +8759,7 @@ var ctShowHidden=false;       // đang xem các booking đã bỏ khỏi thống
 var ctPlace='';               // đang lọc theo tỉnh/thành nào (bấm ở bảng Nơi thường trú)
 var viewMode=false;           // true = mở bằng link chỉ xem (?xem=1)
 const VIEW_ASK=/[?&]xem=/.test(location.search);   // link chỉ xem
-if(VIEW_ASK) document.body.classList.add('viewpending');   // che nội dung ngay, chưa nhập mật khẩu thì không thấy gì
+if(VIEW_ASK||NDT_CN) document.body.classList.add('viewpending');   // che nội dung ngay, chưa nhập mật khẩu thì không thấy gì
 var ctLast=new Map();         // key dòng → dữ liệu dòng đang vẽ
 var nvMode=false;             // true = mở bằng link nhân viên (?nv=1) và đã nhập đúng mật khẩu
 const NV_ASK=/nhanvien2?\.html$/i.test(location.pathname)||/[?&]nv=/.test(location.search);
@@ -9502,6 +9545,104 @@ function ctAskViewPass(){
   box('Nhập mật khẩu chỉ xem để vào mục thống kê. Số điện thoại khách sẽ được ẩn.');
   const inp=document.getElementById('gbXemPass'), btn=document.getElementById('gbXemOk');
   const go=()=>{ if(inp.value===ok){ dongMan('gbXem'); ctApplyViewMode(); } else { inp.value=''; inp.placeholder='Sai mật khẩu, thử lại'; inp.focus(); } };
+  btn.onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter') go(); };
+  setTimeout(()=>{ try{ inp.focus(); }catch(e){} },60);
+}
+
+/* ---------- LINK NHÀ ĐẦU TƯ (?ndt=2) — bản 2026-12-08-ndt ----------
+   Mở web kèm ?ndt=<số chi nhánh> → khoá cứng vào chi nhánh đó (không đổi gb_chiNhanh của máy) → hỏi mật khẩu DB.ndtPass
+   (cfg riêng của chi nhánh) → chỉ còn 5 mục: Sơ đồ xe · Thu tiền · Tổng doanh thu · Lãi hàng tháng · Chất lượng vận hành.
+   Dùng lại viewMode (save() bị chặn, ô sửa bị khoá) + chặn mọi cửa sổ sửa (openBooking, bmOpen, openHoaDon…) + che SĐT. */
+const NDT_TABS=['timeline','thuchi','revenue','profit','chatluong'];
+function ndtLink(){ return location.href.split('#')[0].split('?')[0]+'?ndt='+CN.so; }
+function ndtDraw(){
+  const has=!!(DB.ndtPass&&String(DB.ndtPass).trim());
+  document.getElementById('ndt_cn').textContent=CN.ten;
+  document.getElementById('ndt_cn2').textContent=CN.ten;
+  document.getElementById('ndt_pass').value=has?DB.ndtPass:'';
+  document.getElementById('ndt_link').value=ndtLink();
+  document.getElementById('ndt_state').textContent=has
+    ? '✅ Đang bật. Người có link + mật khẩu này xem được 5 mục của '+CN.ten+'.'
+    : '⛔ Đang tắt. Đặt mật khẩu rồi bấm "Lưu mật khẩu" thì link mới dùng được.';
+  document.getElementById('ndt_off').style.display=has?'':'none';
+}
+{
+  const b=document.getElementById('ndtShare');
+  if(b) b.onclick=()=>{ ndtDraw(); document.getElementById('ndtOverlay').classList.add('open'); };
+  document.getElementById('ndt_gen').onclick=()=>{
+    const c='abcdefghijkmnpqrstuvwxyz23456789'; let v='';
+    for(let i=0;i<8;i++) v+=c[Math.floor(Math.random()*c.length)];
+    document.getElementById('ndt_pass').value=v;
+  };
+  document.getElementById('ndt_copy').onclick=async()=>{
+    const el=document.getElementById('ndt_link');
+    try{ await navigator.clipboard.writeText(el.value); alert('Đã copy link. Gửi kèm mật khẩu cho nhà đầu tư.'); }
+    catch(e){ el.select(); alert('Hãy copy link đang được chọn (Ctrl/Cmd + C).'); }
+  };
+  document.getElementById('ndt_save').onclick=()=>{
+    const v=document.getElementById('ndt_pass').value.trim();
+    if(v.length<4){ alert('Mật khẩu cần từ 4 ký tự.'); return; }
+    if(v===(DB.password||'goodbike')){ alert('Đừng dùng trùng mật khẩu khu Kế toán — đặt mật khẩu khác.'); return; }
+    if(v===String(DB.nvPass||'')){ alert('Đừng dùng trùng mật khẩu nhân viên — đặt mật khẩu khác.'); return; }
+    DB.ndtPass=v; save(); ndtDraw();
+    alert('Đã bật link nhà đầu tư cho '+CN.ten+'.\n\nGửi cho nhà đầu tư:\n• Link: '+ndtLink()+'\n• Mật khẩu: '+v);
+  };
+  document.getElementById('ndt_off').onclick=()=>{
+    if(!confirm('Tắt link nhà đầu tư? Link sẽ không dùng được nữa.')) return;
+    delete DB.ndtPass; save(); ndtDraw();
+  };
+}
+/* Che SĐT trong mọi chữ đang hiện (bảng, sơ đồ, chú thích khi rê chuột) */
+const NDT_PHONE=/(?<![\d.,+])(\+?84|0)(\d)(?:[\s.\-]?\d){7,9}(?![\d.,])/g;
+function ndtMaskStr(t){ return String(t).replace(NDT_PHONE,m=>{ const d=m.replace(/\D/g,''); return d.slice(0,4)+' ••• '+d.slice(-3); }); }
+function ndtMask(root){
+  root=root||document.body; if(!root) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+  let n; while((n=w.nextNode())){ const v=n.nodeValue; if(v && /\d{3}/.test(v)){ NDT_PHONE.lastIndex=0; if(NDT_PHONE.test(v)){ NDT_PHONE.lastIndex=0; n.nodeValue=ndtMaskStr(v); } } }
+  root.querySelectorAll('[title]').forEach(el=>{ const v=el.getAttribute('title'); NDT_PHONE.lastIndex=0; if(v&&NDT_PHONE.test(v)) el.setAttribute('title',ndtMaskStr(v)); });
+  NDT_PHONE.lastIndex=0;
+}
+function ndtApply(){
+  ndtMode=true; viewMode=true; accUnlocked=true; ctShowAll=false;
+  document.body.classList.remove('viewpending');
+  document.body.classList.add('viewmode','ndtmode');
+  try{ updateTabLocks(); }catch(e){}
+  const tabs=document.getElementById('tabs');
+  if(tabs){
+    tabs.querySelectorAll('.tab, .tab-group').forEach(el=>{ if(el.classList.contains('gb-more')) return; if(!(el.dataset&&NDT_TABS.includes(el.dataset.t))) el.style.display='none'; else el.style.display=''; });
+    // thứ tự: Sơ đồ xe · Thu tiền · Tổng doanh thu · Lãi hàng tháng · Chất lượng vận hành
+    const cl=tabs.querySelector('.tab[data-t="chatluong"]'), pf=tabs.querySelector('.tab[data-t="profit"]');
+    if(cl&&pf) pf.after(cl);
+  }
+  document.querySelectorAll('.cn-btn').forEach(x=>{ x.onclick=null; x.classList.add('cn-khoa'); x.title='Chi nhánh '+CN.ten; });
+  const h1=document.querySelector('header h1'); if(h1 && !document.getElementById('viewBadge')){
+    const b=document.createElement('span'); b.id='viewBadge'; b.className='view-badge'; b.textContent='📊 Nhà đầu tư · '+CN.ten; h1.appendChild(b);
+  }
+  const sub=document.querySelector('header .sub'); if(sub) sub.textContent='Chi nhánh '+CN.ten+' · chế độ chỉ xem cho nhà đầu tư';
+  document.title=CN.ten+' · GOODBIKE · Nhà đầu tư';
+  try{ switchTab('timeline'); }catch(e){ console.warn(e); }
+  try{ renderAll(); }catch(e){ console.warn(e); }
+  setTimeout(()=>{ try{ scrollTimelineToToday(); }catch(e){} },80);
+  ndtMask();
+  let hen=0;
+  new MutationObserver(()=>{ if(hen) return; hen=requestAnimationFrame(()=>{ hen=0; ndtMask(); }); })
+    .observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+function ndtAskPass(){
+  const ok=String(DB.ndtPass||'').trim();
+  const box=(msg,input)=>manChan('gbXem',
+    '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:26px 24px;box-shadow:0 24px 60px rgba(0,0,0,.45)">'
+    +'<div style="font-size:40px;line-height:1">📊</div>'
+    +'<div style="font-weight:800;font-size:18px;margin-top:8px;color:#0f172a">GOODBIKE · '+escNote(CN.ten)+'</div>'
+    +'<div style="color:#475569;font-size:13.5px;margin-top:8px">'+msg+'</div>'
+    +(input===false?'':'<input id="gbXemPass" type="password" placeholder="Mật khẩu nhà đầu tư" '
+      +'style="width:100%;margin-top:14px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;text-align:center">'
+      +'<button id="gbXemOk" style="margin-top:12px;width:100%;background:#0f172a;color:#fff;border:none;border-radius:11px;padding:13px;font-size:15px;font-weight:800;cursor:pointer">Xem số liệu</button>')
+    +'</div>');
+  if(!ok){ box('Link này đang tắt. Hãy nhờ chủ cửa hàng bật lại ở nút “🔗 Link nhà đầu tư”.',false); return; }
+  box('Nhập mật khẩu để xem Sơ đồ xe, Thu tiền, Tổng doanh thu, Lãi hàng tháng và Chất lượng vận hành.');
+  const inp=document.getElementById('gbXemPass'), btn=document.getElementById('gbXemOk');
+  const go=()=>{ if(inp.value===ok){ dongMan('gbXem'); ndtApply(); } else { inp.value=''; inp.placeholder='Sai mật khẩu, thử lại'; inp.focus(); } };
   btn.onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter') go(); };
   setTimeout(()=>{ try{ inp.focus(); }catch(e){} },60);
 }
