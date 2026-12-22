@@ -1046,6 +1046,14 @@
   .wk-p{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
   .wk-p .pa-metric-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
   .wk-p .mc-delta{height:16px;line-height:16px;white-space:nowrap;overflow:hidden} .wk-p .mc-delta span{font-size:10px!important}
+  #wkCard .ct-top>div:first-child{flex:1 1 320px;min-width:0}
+  .wk-nhanh{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .wk-nhanh button{background:#fff;border:1px solid var(--line);color:#475569;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600}
+  .wk-nhanh button:hover{background:#f1f5f9} .wk-nhanh button.on{background:#101828;border-color:#101828;color:#fff} .wk-nhanh button.ve{color:#1a73e8;border-color:#cfe0fb}
+  /* Bảng cuộn trong khung riêng, đồ thị ở trên đứng yên; tiêu đề và dòng Tổng luôn thấy */
+  .wk-cuon{margin-top:10px;max-height:max(250px,calc(100vh - 460px));overflow:auto;overscroll-behavior:contain;border-bottom:1px solid var(--line)}
+  .wk-cuon table{border-collapse:separate;border-spacing:0} .wk-cuon thead th{position:sticky!important;top:0;z-index:2;background:#fff!important}
+  .wk-cuon tfoot td{position:sticky!important;bottom:0;z-index:2;background:#f8fafc!important} .wk-cuon tr[data-wkd]{cursor:pointer} .wk-cuon tr[data-wkd]:hover td{box-shadow:inset 0 0 0 99px rgba(15,23,42,.05)}
   .wk-h{margin:18px 0 10px;font-size:14px} .wk-p .wk-h{margin-top:0}
   .wk-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
   .wk-step{border:1px solid var(--line);border-top:3px solid var(--mc);border-radius:10px;padding:9px 12px}
@@ -2525,12 +2533,9 @@ body.gb-shell #tabs .tab.gb-more{display:none}
           <button class="ct-btn" id="wkPrev" title="Kỳ trước">◀</button>
           <input type="date" id="wkFrom" title="Từ ngày"><span class="muted">→</span><input type="date" id="wkTo" title="Đến ngày">
           <button class="ct-btn" id="wkNext" title="Kỳ sau">▶</button>
-          <select id="wkPreset" title="Chọn nhanh khoảng thời gian">
-            <option value="">Chọn nhanh…</option><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="week">Tuần này</option>
-            <option value="lastweek">Tuần trước</option><option value="month">Tháng này</option><option value="lastmonth">Tháng trước</option>
-          </select>
           <button class="ct-btn" id="wkReload">↻ Tải lại</button>
         </div></div>
+      <div class="wk-nhanh" id="wkNhanh"></div>
       <div id="wkBody"></div>
     </div>
   </section>
@@ -4282,7 +4287,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-22-webkhach2';
+const BAN_APP='2026-12-22-webkhach3';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -9535,7 +9540,7 @@ const MK_ADS_TPL="/* ═══════════════════�
      · Võng Thị  = goodbikerental.com        : chỉ có đơn, lấy từ bookings có chữ "EN web" trong tên khách; các cột còn lại chưa có bộ đếm
    Kết nối riêng DB.webStat {url,key}, KHÔNG dùng DB.webSync vì webSync tự đẩy lịch xe lên web.
    Nhập ở một chi nhánh là chi nhánh kia dùng được. Không tải tên/SĐT khách.
-   Mặc định xem từ đầu tháng đến hôm nay. Đồ thị theo kiểu mục Phân tích tài chính: mỗi đường một thang đo riêng.
+   Mặc định xem tháng này; chọn đúng 1 ngày thì đồ thị và bảng chuyển sang theo giờ. Đồ thị theo kiểu mục Phân tích tài chính: mỗi đường một thang đo riêng.
    Biểu đồ bên phải: khách liên hệ / chốt thực tế, chỉ đọc từ ctRowsIn (cùng số với mục Thống kê KH liên hệ), cùng các ngày với biểu đồ web. */
 const WK_M=[
   {k:'ss', t:'Lượt truy cập',      c:'#1a73e8'},
@@ -9558,9 +9563,16 @@ const WK_VT=CN.so==='2', WK_WEB=WK_VT?'goodbikerental.com':'goodbikevietnamrenta
 const WK_DEM_TU='2026-12-11', WK_MAX=4;
 var wk={key:'',days:[],prev:{},busy:false,err:'',at:0,pick:WK_VT?['dx']:['zl','goi','fm','dx'],pickA:['zl','goi','web','ch'],sort:'d',cfg:null};
 const wkCo=(k,d)=>WK_VT?k==='dx':d>=WK_DEM_TU;                  // ngày d có đo chỉ số k không
-var wkR=null;                                                    // null = từ đầu tháng đến hôm nay
-function wkRange(){ const T=todayStr(); if(!wkR) return [T.slice(0,8)+'01',T]; const [f,t]=wkR; return [f,t>T&&f<=T?T:t]; }
-function wkSet(f,t){ if(!f||!t) return; if(t<f){ const x=f; f=t; t=x; } if(ctDaysBetween(f,t)>366) t=addDays(f,365); wkR=[f,t]; wkRender(); }
+/* Khoảng ngày: wkP = nút chọn nhanh đang bật (tự chạy theo ngày hiện tại), hết bật thì dùng wkR. wkTr = khoảng trước khi bấm vào 1 ngày trong bảng */
+const WK_NHANH=[['today','Hôm nay'],['yesterday','Hôm qua'],['week','Tuần này'],['lastweek','Tuần trước'],['7','7 ngày qua'],['month','Tháng này'],['lastmonth','Tháng trước'],['30','30 ngày qua']];
+var wkP='month', wkR=null, wkTr=null;
+function wkKy(k){
+  const T=todayStr(), th=addDays(T,-((new Date(T+'T00:00:00Z').getUTCDay()+6)%7)), dau=T.slice(0,8)+'01', c=addDays(dau,-1);
+  return ({today:[T,T],yesterday:[addDays(T,-1),addDays(T,-1)],week:[th,T],lastweek:[addDays(th,-7),addDays(th,-1)],7:[addDays(T,-6),T],month:[dau,T],lastmonth:[c.slice(0,8)+'01',c],30:[addDays(T,-29),T]})[k];
+}
+function wkRange(){ if(wkP) return wkKy(wkP); const T=todayStr(), [f,t]=wkR; return [f,t>T&&f<=T?T:t]; }
+function wkSet(f,t){ if(!f||!t) return; if(t<f){ const x=f; f=t; t=x; } if(ctDaysBetween(f,t)>366) t=addDays(f,365); wkP=''; wkR=[f,t]; wkTr=null; wkCuon=0; wkRender(); }
+function wkXemNgay(d){ const tr=[wkP,wkR]; wkSet(d,d); wkTr=tr; wkNgay(); }          // bấm 1 ngày trong bảng → xem theo giờ
 function wkNgay(){
   const el=id=>document.getElementById(id), [f,t]=wkRange(), n=ctDaysBetween(f,t);
   if(el('wkFrom').value!==f) el('wkFrom').value=f; if(el('wkTo').value!==t) el('wkTo').value=t;
@@ -9568,9 +9580,9 @@ function wkNgay(){
   el('wkTo').onchange=e=>{ const v=e.target.value; if(v) wkSet(f>v?v:f,v); };
   el('wkPrev').onclick=()=>wkSet(addDays(f,-n),addDays(t,-n));
   el('wkNext').onclick=()=>{ if(t<todayStr()) wkSet(addDays(f,n),addDays(t,n)); };
-  el('wkPreset').onchange=e=>{ const v=e.target.value, T=todayStr(), th=addDays(T,-((new Date(T+'T00:00:00Z').getUTCDay()+6)%7)); e.target.value='';
-    if(v==='7') wkSet(addDays(T,-6),T); else if(v==='30') wkSet(addDays(T,-29),T); else if(v==='week') wkSet(th,T); else if(v==='lastweek') wkSet(addDays(th,-7),addDays(th,-1));
-    else if(v==='month'){ wkR=null; wkRender(); } else if(v==='lastmonth'){ const c=addDays(T.slice(0,8)+'01',-1); wkSet(c.slice(0,8)+'01',c); } };
+  const bat=wkP||(WK_NHANH.find(([k])=>wkKy(k).join()===[f,t].join())||[''])[0];
+  el('wkNhanh').innerHTML=(wkTr?'<button data-wkn="" class="ve">← Quay lại</button>':'')+WK_NHANH.map(([k,ten])=>`<button data-wkn="${k}" class="${k===bat?'on':''}" aria-pressed="${k===bat}">${ten}</button>`).join('');
+  el('wkNhanh').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.wkn) wkP=b.dataset.wkn; else [wkP,wkR]=wkTr; wkTr=null; wkCuon=0; wkRender(); });
   el('wkReload').onclick=()=>wkLoad(true);
 }
 async function wkCfg(){
@@ -9593,20 +9605,27 @@ async function wkGet(c,path){
   }
   throw new Error('khoảng ngày quá dài, hãy chọn ngắn hơn');
 }
-function wkBuild(f,t,rows){
-  const by={}, days=[], seen=new Set();
-  for(let d=f;d<=t;d=addDays(d,1)){ const o={d,w:new Date(d+'T00:00:00Z').getUTCDay()}; WK_M.forEach(m=>o[m.k]=wkCo(m.k,d)?0:null); by[d]=o; days.push(o); }
+/* Các ô của trục ngang: mỗi ngày 1 ô, hoặc 24 giờ khi xem 1 ngày. id = ngày hoặc giờ. Giờ chưa tới để trống */
+function wkO(f,t,gio,M,co){
+  const out=[], them=(id,d,h,trong)=>{ const o={id,d,h,w:new Date(d+'T00:00:00Z').getUTCDay()}; M.forEach(m=>o[m.k]=!trong&&co(m.k,d)?0:null); out.push(o); };
+  if(gio){ const nay=mkVN(new Date().toISOString()).h; for(let h=0;h<24;h++) them(h,f,h,f===todayStr()&&h>nay); }
+  else for(let d=f;d<=t;d=addDays(d,1)) them(d,d,null,false);
+  return out;
+}
+function wkBuild(f,t,rows,gio){
+  const ds=wkO(f,t,gio,WK_M,wkCo), by={}, seen=new Set(); ds.forEach(o=>{ by[o.id]=o; });
   const cong=(o,k)=>{ if(o[k]!=null) o[k]++; };
   rows.forEach(e=>{
-    const o=by[mkVN(e.created_at).d]; if(!o) return;
+    const v=mkVN(e.created_at), o=gio?(v.d===f?by[v.h]:null):by[v.d]; if(!o) return;
     if(WK_VT){ const g=String(e.booking_group_id||e.id); if(!seen.has(g)){ seen.add(g); cong(o,'dx'); } return; }   // đơn nhiều xe = 1 đơn
-    const s=o.d+'|'+e.sid; if(!seen.has(s)){ seen.add(s); cong(o,'ss'); }
+    const s=o.id+'|'+e.sid; if(!seen.has(s)){ seen.add(s); cong(o,'ss'); }
     const k=e.ev==='form_open'?'fm':e.ev==='booking_done'?'dx':e.ev==='contact'?({zalo:'zl',phone:'goi',whatsapp:'wa'})[e.ch]:'';
     if(k) cong(o,k);
   });
-  return days;
+  return ds;
 }
-const wkTong=(days,k)=>days.length&&days.every(o=>o[k]==null)?null:days.reduce((a,o)=>a+(o[k]||0),0);
+/* days.tong = tổng đã biết sẵn khi xem theo giờ: 1 phiên kéo qua 2 giờ chỉ tính 1, khách chưa ghi giờ vẫn được tính */
+const wkTong=(days,k)=>days.tong?days.tong[k]:days.length&&days.every(o=>o[k]==null)?null:days.reduce((a,o)=>a+(o[k]||0),0);
 async function wkLoad(force){
   const [f,t]=wkRange(), key=f+'|'+t;
   if(wk.busy) return;
@@ -9623,6 +9642,7 @@ async function wkLoad(force){
       wk.days=all.filter(o=>o.d>=f); wk.prev={};
       WK_M.forEach(m=>{ wk.prev[m.k]=tr.some(o=>o[m.k]==null)||wk.days.some(o=>o[m.k]==null)?null:wkTong(tr,m.k); });
       if(!WK_VT) wk.days=wk.days.filter(o=>o.d>=WK_DEM_TU);          // bỏ các ngày chưa có bộ đếm
+      if(f===t&&wk.days.length){ const tong=wk.days[0]; wk.days=wkBuild(f,t,rows,true); wk.days.tong=tong; }
     }
   }catch(e){ wk.err=String(e&&e.message||e); }
   wk.key=key; wk.at=Date.now(); wk.busy=false; wkPaint();
@@ -9640,12 +9660,15 @@ setInterval(()=>{ if(!document.hidden&&wk.key&&!document.getElementById('wkKey')
 /* Khách thực tế theo ngày. Nguồn Zalo / Telephone / WhatsApp / Web ghép với nút tương ứng trên web; còn lại (walk in…) là 'kh' */
 const wkNguon=r=>r.kind==='zalo'?'zl':r.kind==='phone'?'goi':/whats/i.test(r.srcLabel)?'wa':/^web/i.test(r.srcLabel)?'web':'kh';
 function wkAct(f,t){
-  const by={}, days=[], ng={};
-  for(let d=f;d<=t;d=addDays(d,1)){ const o={d,w:new Date(d+'T00:00:00Z').getUTCDay()}; WK_A.forEach(m=>o[m.k]=0); by[d]=o; days.push(o); }
-  ctRowsIn(f,t).forEach(r=>{ const o=by[r.day]; if(!o||r.hidden) return; const k=wkNguon(r), n=ng[k]=ng[k]||{lh:0,ch:0,so:0}, chot=ctIsChot(r);
-    o.lh++; n.lh++; if(k!=='kh') o[k]++; if(chot){ o.ch++; n.ch++; } if(r.close==='soldout') n.so++; });
-  return {days,ng};
+  const gio=f===t, days=wkO(f,t,gio,WK_A,()=>true), by={}, ng={}; days.forEach(o=>{ by[o.id]=o; });
+  const moi=()=>Object.fromEntries(WK_A.map(m=>[m.k,0])), tong=moi(), kr=moi();          // kr = khách chưa ghi giờ
+  ctRowsIn(f,t).forEach(r=>{ if(r.hidden) return; const h=gio?ctHour(r.time):null, o=gio?(h==null?kr:by[h]):by[r.day]; if(!o) return;
+    const k=wkNguon(r), n=ng[k]=ng[k]||{lh:0,ch:0,so:0}, chot=ctIsChot(r), cong=x=>{ o[x]=(o[x]||0)+1; tong[x]++; };
+    cong('lh'); n.lh++; if(k!=='kh') cong(k); if(chot){ cong('ch'); n.ch++; } if(r.close==='soldout') n.so++; });
+  if(gio) days.tong=tong;
+  return {days,ng,kr:kr.lh?kr:null};
 }
+const wkGio=h=>h+'h–'+(h+1)+'h', wkTen=o=>o.h==null?ctDow(o.d)+', '+ctDM(o.d):wkGio(o.h)+', '+ctDM(o.d);
 /* Kiểu biểu đồ của mục Phân tích tài chính, khung hẹp hơn để đặt 2 biểu đồ cạnh nhau. Chấm tròn chỉ hiện ở ngày đang trỏ (chỉ có 1 ngày thì luôn hiện) */
 const WK_W=620,WK_H=290,WK_L=26,WK_T=16;
 const wkX=(i,n)=>n===1?WK_W/2:WK_L+i*(WK_W-2*WK_L)/(n-1);
@@ -9660,7 +9683,7 @@ function wkSvg(days,ms){
     g+=`<path d="${p}" fill="none" stroke="${m.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`+c;
   });
   const buoc=Math.max(1,Math.ceil(n/12));
-  days.forEach((o,i)=>{ if(i===n-1||(i%buoc===0&&n-1-i>=buoc*.7)) g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#94a3b8">${o.d.slice(8)}/${o.d.slice(5,7)}</text>`; });
+  days.forEach((o,i)=>{ if(i===n-1||(i%buoc===0&&n-1-i>=buoc*.7)) g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#94a3b8">${o.h==null?o.d.slice(8)+'/'+o.d.slice(5,7):o.h+'h'}</text>`; });
   g+=`<rect class="wk-hit" x="${L}" y="${T}" width="${W-2*L}" height="${ph}" fill="transparent"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ theo ngày">${g}</svg>`;
 }
@@ -9685,7 +9708,7 @@ function wkHover(ps){
     if(!o){ tip.style.display='none'; gd.style.display='none'; return; }
     const X=wkX(i,days.length), r=svg.getBoundingClientRect();
     gd.setAttribute('x1',X); gd.setAttribute('x2',X); gd.style.display='';
-    tip.innerHTML=`<div class="tt-d">${ctDow(o.d)}, ${ctDM(o.d)}</div>`+M.filter(m=>pick.includes(m.k)).map(m=>`<div class="tt-row"><span class="tt-dot" style="background:${m.c}"></span>${m.t}: <b>${o[m.k]==null?'chưa đếm':fmtVND(o[m.k])}</b></div>`).join('');
+    tip.innerHTML=`<div class="tt-d">${wkTen(o)}</div>`+M.filter(m=>pick.includes(m.k)).map(m=>`<div class="tt-row"><span class="tt-dot" style="background:${m.c}"></span>${m.t}: <b>${o[m.k]==null?(o.h==null||o.d<WK_DEM_TU?'chưa đếm':'—'):fmtVND(o[m.k])}</b></div>`).join('');
     tip.style.display=''; const w=tip.offsetWidth/2; tip.style.left=Math.max(w,Math.min(r.width-w,X/WK_W*r.width))+'px'; tip.style.top=(WK_T/WK_H*r.height+8)+'px'; });
   ps.forEach(({el,days})=>{ const svg=el.querySelector('svg'), hit=svg.querySelector('.wk-hit'), n=days.length;
     hit.onmousemove=hit.onmouseenter=e=>{ const r=svg.getBoundingClientRect(); if(!r.width) return;
@@ -9709,12 +9732,13 @@ function wkTiLe(ng){
     +KENH.map(([w,t,a])=>dong(t,W(w),N(a))).join('')+dong('Cộng 4 kênh',g.w,g,'total')+dong('Walk in và nguồn khác',null,N('kh'))+'</table></div>'
     +'<div class="muted" style="font-size:12px;margin-top:8px">Hai bên ghép theo kênh và theo ngày, không theo từng khách. Khách có thể gọi hoặc nhắn từ Google Maps, quảng cáo hay số lưu sẵn mà không bấm nút trên web, nên tỉ lệ liên hệ / lượt trên web có thể trên 100%. Tỉ lệ chốt không tính khách hết xe.</div>';
 }
+var wkCuon=0;                                                      // vị trí cuộn của 2 bảng, giữ lại khi vẽ lại
 function wkPaint(){
   const box=document.getElementById('wkBody'), sub=document.getElementById('wkSub'); if(!box) return;
   const [f,t]=wkRange(); if(document.getElementById('wkKey')&&wk.err==='nocfg') return;      // đang nhập kết nối thì không vẽ lại
-  const coWeb=!wk.err&&wk.days.length>0, days=coWeb?wk.days:[], a=coWeb?days[0].d:f, b=coWeb?days[days.length-1].d:t;
-  sub.textContent=WK_WEB+' · '+ctRangeText(a,b)+(coWeb&&wk.at?' · số web cập nhật lúc '+new Date(wk.at).toTimeString().slice(0,5)+', tự làm mới mỗi giờ':'');
-  const act=wkAct(a,b), n=act.days.length, tr=wkAct(paShift(a,-n),paShift(a,-1)).days, prevA={}; WK_A.forEach(m=>prevA[m.k]=wkTong(tr,m.k));
+  const coWeb=!wk.err&&wk.key===f+'|'+t&&wk.days.length>0, gio=f===t, days=coWeb?wk.days:[], a=coWeb?days[0].d:f, b=coWeb?days[days.length-1].d:t;
+  sub.textContent=WK_WEB+' · '+ctRangeText(a,b)+(a>f?' · bộ đếm web có từ 11/12':'')+(coWeb&&wk.at?' · số web cập nhật lúc '+new Date(wk.at).toTimeString().slice(0,5)+', tự làm mới mỗi giờ':'');
+  const act=wkAct(a,b), n=ctDaysBetween(a,b), tr=wkAct(paShift(a,-n),paShift(a,-1)).days, prevA={}; WK_A.forEach(m=>prevA[m.k]=wkTong(tr,m.k));
   box.innerHTML='<div class="wk-2"><div class="wk-p"><h3 class="wk-h">Khách tương tác trên web</h3><div id="wkWeb"></div></div><div class="wk-p"><h3 class="wk-h">Khách liên hệ và chốt thực tế</h3><div id="wkThuc"></div></div></div><div id="wkDuoi"></div>';
   const web=document.getElementById('wkWeb'), thuc=document.getElementById('wkThuc'), duoi=document.getElementById('wkDuoi');
   thuc.innerHTML=wkPane(WK_A,wk.pickA,act.days,prevA,'Khách liên hệ gồm cả walk in. Mỗi đường có thang đo riêng.');
@@ -9725,18 +9749,23 @@ function wkPaint(){
     wkWire(web,WK_M,wk.pick,days); ps.push({el:web,M:WK_M,pick:wk.pick,days});
   } else wkLoi(web);
   wkHover(ps);
-  /* Bảng theo ngày của 2 bên: cùng thứ tự ngày để so ngang từng dòng. Khoá sắp xếp bên thực tế có tiền tố 'a:' */
-  const thu=o=>(o.w+6)%7, ben=wk.sort.startsWith('a:')?act.days:days, kh=wk.sort.replace('a:',''), so=(x,y)=>x.d<y.d?-1:1, tw={};
-  days.forEach(o=>{ tw[o.d]=o; }); const ta={}; act.days.forEach(o=>{ ta[o.d]=o; });
-  const thuTu=(kh==='d'||kh==='w'||!ben.length?act.days:ben).slice().sort((x,y)=>(kh==='w'?thu(x)-thu(y):kh==='d'||!ben.length?0:(y[kh]??-1)-(x[kh]??-1))||so(x,y)).map(o=>o.d);
-  const bang=(id,M,by,ds,tt)=>{ const mt=k=>wk.sort===k?' ▾':'';
-    return `<div style="overflow-x:auto;margin-top:10px"><table class="wk-t wk-ngay" id="${id}"><tr><th data-wks="d">Ngày${mt('d')}</th><th data-wks="w">Thứ${mt('w')}</th>`+M.map(m=>`<th data-wks="${tt+m.k}">${m.t}${mt(tt+m.k)}</th>`).join('')+'</tr>'
-      +thuTu.map(d=>by[d]).filter(Boolean).map(o=>`<tr class="${({5:'t6',6:'t7',0:'cn'})[o.w]||''}"><td>${ctDM(o.d)}</td><td>${ctDow(o.d)}</td>${M.map(m=>`<td>${o[m.k]==null?'—':o[m.k]}</td>`).join('')}</tr>`).join('')
-      +'<tr class="total"><td colspan="2">Tổng</td>'+M.map(m=>`<td>${wkTong(ds,m.k)??'—'}</td>`).join('')+'</tr></table></div>'; };
+  /* Bảng của 2 bên: cùng thứ tự dòng để so ngang. Khoá sắp xếp bên thực tế có tiền tố 'a:' */
+  const thu=o=>(o.w+6)%7, ben=wk.sort.startsWith('a:')?act.days:days, kh=wk.sort.replace('a:',''), theo=ben.length&&kh!=='d'&&!(gio&&kh==='w')?kh:'d', tw={}, ta={};
+  days.forEach(o=>{ tw[o.id]=o; }); act.days.forEach(o=>{ ta[o.id]=o; });
+  const thuTu=(theo==='d'||theo==='w'?act.days:ben).slice().sort((x,y)=>(theo==='w'?thu(x)-thu(y):theo==='d'?0:(y[theo]??-1)-(x[theo]??-1))||(x.id<y.id?-1:1)).map(o=>o.id);
+  const so=v=>v==null?'—':v;
+  const bang=(id,M,by,ds,tt,kr)=>{ const mt=k=>wk.sort===k||(k==='d'&&theo==='d')?' ▾':'';
+    return `<div class="wk-cuon"><table class="wk-t wk-ngay" id="${id}"><thead><tr>`+(gio?`<th data-wks="d">Giờ${mt('d')}</th>`:`<th data-wks="d">Ngày${mt('d')}</th><th data-wks="w">Thứ${mt('w')}</th>`)+M.map(m=>`<th data-wks="${tt+m.k}">${m.t}${mt(tt+m.k)}</th>`).join('')+'</tr></thead><tbody>'
+      +thuTu.map(d=>by[d]).filter(Boolean).map(o=>(gio?`<tr><td>${wkGio(o.h)}</td>`:`<tr data-wkd="${o.d}" title="Bấm để xem theo giờ" class="${({5:'t6',6:'t7',0:'cn'})[o.w]||''}"><td>${ctDM(o.d)}</td><td>${ctDow(o.d)}</td>`)+M.map(m=>`<td>${so(o[m.k])}</td>`).join('')+'</tr>').join('')
+      +(act.kr?`<tr><td>${tt?'Chưa ghi giờ':'&nbsp;'}</td>`+M.map(m=>`<td>${tt?kr[m.k]:''}</td>`).join('')+'</tr>':'')
+      +`</tbody><tfoot><tr class="total"><td colspan="${gio?1:2}">Tổng</td>`+M.map(m=>`<td>${so(wkTong(ds,m.k))}</td>`).join('')+'</tr></tfoot></table></div>'; };
   const chu=t=>`<div class="muted" style="font-size:12px;margin-top:8px">${t}</div>`;
-  if(coWeb) web.insertAdjacentHTML('beforeend',bang('wkTbl',WK_M,tw,days,'')+chu('Bấm tiêu đề cột để sắp xếp. '+(WK_VT?'Web Võng Thị chưa có bộ đếm lượt truy cập và lượt nhấp nên các cột đó hiện dấu —. Số đơn lấy từ bảng đơn của web.':'Bộ đếm có từ 11/12/2026, các ngày trước đó không có số liệu.')));
-  thuc.insertAdjacentHTML('beforeend',bang('wkTblA',WK_A,ta,act.days,'a:')+chu('Số lấy từ mục Thống kê KH liên hệ. Sắp xếp một bảng thì bảng kia đổi theo cùng thứ tự ngày.'));
-  box.querySelectorAll('[data-wks]').forEach(h=>h.onclick=()=>{ wk.sort=h.dataset.wks; wkPaint(); });
+  if(coWeb) web.insertAdjacentHTML('beforeend',bang('wkTbl',WK_M,tw,days,'')+chu((gio?'':'Bấm vào một ngày để xem theo giờ. ')+'Bấm tiêu đề cột để sắp xếp. '+(WK_VT?'Web Võng Thị chưa có bộ đếm lượt truy cập và lượt nhấp nên các cột đó hiện dấu —. Số đơn lấy từ bảng đơn của web.':gio?'Khách ở trên web qua 2 giờ được đếm ở cả 2 dòng, dòng Tổng chỉ tính 1 lần.':'Bộ đếm có từ 11/12/2026, các ngày trước đó không có số liệu.')));
+  thuc.insertAdjacentHTML('beforeend',bang('wkTblA',WK_A,ta,act.days,'a:',act.kr)+chu('Số lấy từ mục Thống kê KH liên hệ'+(gio?', theo giờ nhân viên ghi':'')+'. Hai bảng cuộn và sắp xếp cùng nhau.'));
+  box.querySelectorAll('[data-wks]').forEach(h=>h.onclick=()=>{ wk.sort=h.dataset.wks; wkCuon=0; wkPaint(); });
+  box.querySelectorAll('[data-wkd]').forEach(h=>h.onclick=()=>wkXemNgay(h.dataset.wkd));
+  const cu=[...box.querySelectorAll('.wk-cuon')];
+  cu.forEach(c=>{ c.scrollTop=wkCuon; c.onscroll=()=>{ wkCuon=c.scrollTop; cu.forEach(x=>{ if(x!==c&&x.scrollTop!==wkCuon) x.scrollTop=wkCuon; }); }; });
   if(coWeb) duoi.innerHTML=wkTiLe(act.ng);
 }
 /* Nửa web khi chưa có số liệu: đang tải / chưa kết nối / lỗi */
