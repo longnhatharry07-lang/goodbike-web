@@ -1032,6 +1032,26 @@
   #view-contacts .ct-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
   .ct-range{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .ct-range input[type=date]{width:150px}
+  /* Tương tác web & khách chốt thực tế (wk*) */
+  .wk-ngay{min-width:520px} #wkKenh{min-width:620px}
+  .wk-t th,.wk-t td{border:0;border-bottom:1px solid #eef2f7;padding:6px 8px;position:static;background:none;text-align:center}
+  .wk-t th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+  .wk-t.wk-ngay th{cursor:pointer;white-space:normal;height:58px;line-height:1.3;vertical-align:bottom;padding:6px 4px} .wk-t.wk-ngay td{padding:6px 4px;white-space:nowrap}
+  .wk-ngay tr.t6 td{background:#FFF3C4} .wk-ngay tr.t7 td{background:#FFDDB0} .wk-ngay tr.cn td{background:#FFC9C2}
+  .wk-t tr.total td{font-weight:800;border-top:2px solid var(--line)}
+  #wkCard .pa-mcard.active .mc-delta span{color:inherit}
+  #view-webkhach .ct-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  #view-webkhach .ct-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .wk-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+  .wk-p{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  .wk-p .pa-metric-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wk-p .mc-delta{height:16px;line-height:16px;white-space:nowrap;overflow:hidden} .wk-p .mc-delta span{font-size:10px!important}
+  .wk-h{margin:18px 0 10px;font-size:14px} .wk-p .wk-h{margin-top:0}
+  .wk-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .wk-step{border:1px solid var(--line);border-top:3px solid var(--mc);border-radius:10px;padding:9px 12px}
+  .wk-step .l{font-size:12px;font-weight:700;color:#5f6368} .wk-step .v{font-size:20px;font-weight:800;margin-top:2px} .wk-step .h{font-size:11.5px;color:#5f6368}
+  @media(max-width:900px){.wk-2{grid-template-columns:1fr} .wk-steps{grid-template-columns:1fr 1fr}}
+  .wk-con{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px} .wk-con input{flex:1;min-width:220px}
   #ctDaysTbl{min-width:640px}
   #ctDaysTbl th,#ctDaysTbl td{border:0;border-bottom:1px solid #eef2f7;padding:6px 8px;position:static;background:none}
   #ctDaysTbl th{color:var(--muted);font-weight:600;font-size:12px}
@@ -2025,6 +2045,7 @@ body.gb-shell #tabs .tab.gb-more{display:none}
   <button class="tab" data-t="chatluong">Chất lượng vận hành</button>
   <button class="tab" data-t="thuchi">Thu tiền</button>
   <button class="tab" data-t="contacts">Thống kê KH liên hệ</button>
+  <button class="tab" data-t="webkhach">Web &amp; khách chốt</button>
   <button class="tab" data-t="coc">Tiền cọc</button>
   <button class="tab" data-t="ship">Tiền ship</button>
   <button class="tab" data-t="dichvu">Dịch vụ thêm</button>
@@ -2496,6 +2517,24 @@ body.gb-shell #tabs .tab.gb-more{display:none}
   </section>
 
   <!-- THỐNG KÊ KHÁCH HÀNG LIÊN HỆ -->
+  <!-- WEB & KHÁCH CHỐT: tương tác trên web bán hàng so với khách liên hệ, chốt thực tế (wk*) -->
+  <section class="view" id="view-webkhach" style="display:none">
+    <div class="card" id="wkCard">
+      <div class="ct-top"><div><h2 style="margin:0">Khách tương tác web và khách chốt thực tế</h2><div class="ct-sub" id="wkSub"></div></div>
+        <div class="ct-range">
+          <button class="ct-btn" id="wkPrev" title="Kỳ trước">◀</button>
+          <input type="date" id="wkFrom" title="Từ ngày"><span class="muted">→</span><input type="date" id="wkTo" title="Đến ngày">
+          <button class="ct-btn" id="wkNext" title="Kỳ sau">▶</button>
+          <select id="wkPreset" title="Chọn nhanh khoảng thời gian">
+            <option value="">Chọn nhanh…</option><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="week">Tuần này</option>
+            <option value="lastweek">Tuần trước</option><option value="month">Tháng này</option><option value="lastmonth">Tháng trước</option>
+          </select>
+          <button class="ct-btn" id="wkReload">↻ Tải lại</button>
+        </div></div>
+      <div id="wkBody"></div>
+    </div>
+  </section>
+
   <section class="view" id="view-contacts" style="display:none">
     <div class="card">
       <div class="ct-top">
@@ -4243,7 +4282,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-11-3muc';
+const BAN_APP='2026-12-22-webkhach';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -4869,6 +4908,7 @@ function switchTab(t){
   if(t==='lichtrinh'){ try{ renderLichTrinh(); }catch(e){ console.warn('renderLichTrinh',e); } }
   if(t==='chatluong'){ try{ renderChatLuong(); }catch(e){ console.warn('renderChatLuong',e); } }
   if(t==='websync'){ try{ renderWebSync(); }catch(e){ console.warn('renderWebSync',e); } }
+  if(t==='webkhach'){ setTimeout(()=>{ try{ wkRender(); }catch(e){ console.warn('wkRender',e); } },0); }
   if(t==='contacts'){ setTimeout(()=>{ try{ mkRender(); }catch(e){ console.warn('mkRender',e); } },0); }
   if(t==='thuchi'){
     document.getElementById('tcFrom').value=todayStr();
@@ -5309,6 +5349,7 @@ function renderAll(){
   document.querySelectorAll('.revMonthLabel').forEach(e=>e.textContent=label);
   renderLegend();renderTimeline();renderSchedule();try{renderCoc();}catch(e){console.warn('renderCoc',e);}try{renderShip();}catch(e){console.warn('renderShip',e);}try{renderDichVu();}catch(e){console.warn('renderDichVu',e);}try{renderDtgGoal();}catch(e){console.warn('renderDtgGoal',e);}renderRevenue();renderThuChi();renderDebtRecon();renderChi();renderProfit();renderFunds();renderAssets();renderPhanTich();
   try{ renderContacts(); }catch(e){ console.warn('renderContacts',e); }
+  try{ wkRender(); }catch(e){ console.warn('wkRender',e); }
   try{ renderBaoDuong(); }catch(e){ console.warn('renderBaoDuong',e); }
   try{ const v=document.getElementById('view-hopdong'), ae=document.activeElement; if(v&&v.style.display!=='none'&&typeof renderHopDong==='function'&&!(ae&&ae.classList&&ae.classList.contains('hg-cccd'))) renderHopDong(); }catch(e){ console.warn('renderHopDong',e); }
   try{ if(typeof renderKeHoach==='function'){ renderKeHoach(); renderLichTrinh(); } }catch(e){ console.warn('renderLichTrinh',e); }
@@ -9488,6 +9529,227 @@ function cpPaint(){
 
 const MK_ADS_TPL="/* ══════════════════════════════════════════════════════════════════\n   GOODBIKE — Gửi số liệu Google Ads về web quản lí (bản __BAN__)\n   CHỈ ĐỌC số liệu quảng cáo. Không sửa chiến dịch, giá thầu, ngân sách.\n   Cài: Google Ads → Công cụ → Hành động hàng loạt → Tập lệnh → ＋ → dán toàn bộ\n        → Uỷ quyền → Xem trước (Preview) để thử → Lưu → Tần suất: Hằng giờ.\n   Lần chạy đầu tự lấy 90 ngày trước đó; các lần sau làm mới 3 ngày gần nhất.\n   ══════════════════════════════════════════════════════════════════ */\nvar URL = '__URL__';\nvar KEY = '__KEY__';\nvar NGAY_DAU = 90;   // lần đầu lấy bao nhiêu ngày\nvar NGAY_LAP = 3;    // các lần sau làm mới bao nhiêu ngày gần nhất\n\nfunction main() {\n  var tz = AdsApp.currentAccount().getTimeZone();\n  var cur = AdsApp.currentAccount().getCurrencyCode();\n  var props = PropertiesService.getScriptProperties();\n  var lanDau = !props.getProperty('GB_DA_CHAY');\n  var soNgay = lanDau ? NGAY_DAU : NGAY_LAP;\n  var den = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');\n  var tu = Utilities.formatDate(new Date(Date.now() - (soNgay - 1) * 86400000), tz, 'yyyy-MM-dd');\n  var W = \"segments.date BETWEEN '\" + tu + \"' AND '\" + den + \"'\";\n  var D = {};\n  function day(d) {\n    if (!D[d]) D[d] = { c: 0, i: 0, cost: 0, conv: 0, h: [], hi: [], hcost: [], dev: {}, camp: {}, st: {}, kw: {}, geo: {}, ca: {} };\n    return D[d];\n  }\n  function m(r) {\n    var x = r.metrics || {};\n    return { c: +x.clicks || 0, i: +x.impressions || 0, cost: Math.round((+x.costMicros || 0) / 1e6), conv: Math.round((+x.conversions || 0) * 10) / 10 };\n  }\n  function add(o, k, v) {\n    var t = o[k] || (o[k] = { c: 0, i: 0, cost: 0, conv: 0 });\n    t.c += v.c; t.i += v.i; t.cost += v.cost; t.conv = Math.round((t.conv + v.conv) * 10) / 10;\n  }\n  function each(q, fn) {\n    try { var it = AdsApp.search(q); while (it.hasNext()) fn(it.next()); }\n    catch (e) { Logger.log('Bỏ qua 1 phần: ' + e.message.slice(0, 160)); }\n  }\n\n  each('SELECT segments.date, metrics.clicks, metrics.impressions, metrics.cost_micros, metrics.conversions FROM customer WHERE ' + W, function (r) {\n    var o = day(r.segments.date), v = m(r); o.c = v.c; o.i = v.i; o.cost = v.cost; o.conv = v.conv;\n  });\n  each('SELECT segments.date, segments.hour, metrics.clicks, metrics.impressions, metrics.cost_micros FROM customer WHERE ' + W, function (r) {\n    var o = day(r.segments.date), v = m(r), h = +r.segments.hour;\n    o.h[h] = (o.h[h] || 0) + v.c; o.hi[h] = (o.hi[h] || 0) + v.i; o.hcost[h] = (o.hcost[h] || 0) + v.cost;\n  });\n  each('SELECT segments.date, segments.device, metrics.clicks, metrics.impressions, metrics.cost_micros, metrics.conversions FROM customer WHERE ' + W, function (r) {\n    add(day(r.segments.date).dev, r.segments.device, m(r));\n  });\n  each('SELECT segments.date, campaign.name, campaign.advertising_channel_type, metrics.clicks, metrics.impressions, metrics.cost_micros, metrics.conversions FROM campaign WHERE ' + W + ' AND metrics.impressions > 0', function (r) {\n    add(day(r.segments.date).camp, r.campaign.name + ' · ' + r.campaign.advertisingChannelType, m(r));\n  });\n  each('SELECT segments.date, search_term_view.search_term, metrics.clicks, metrics.impressions, metrics.cost_micros, metrics.conversions FROM search_term_view WHERE ' + W + ' AND metrics.impressions > 0', function (r) {\n    add(day(r.segments.date).st, r.searchTermView.searchTerm, m(r));\n  });\n  each('SELECT segments.date, ad_group_criterion.keyword.text, metrics.clicks, metrics.impressions, metrics.cost_micros, metrics.conversions FROM keyword_view WHERE ' + W + ' AND metrics.impressions > 0', function (r) {\n    add(day(r.segments.date).kw, r.adGroupCriterion.keyword.text, m(r));\n  });\n  each('SELECT segments.date, segments.conversion_action_name, metrics.all_conversions FROM customer WHERE ' + W + ' AND metrics.all_conversions > 0', function (r) {\n    var o = day(r.segments.date).ca, k = r.segments.conversionActionName;\n    o[k] = Math.round(((o[k] || 0) + (+r.metrics.allConversions || 0)) * 10) / 10;\n  });\n  // Khu vực của người bấm (thành phố, nếu Google biết; không thì quốc gia)\n  var geoIds = {};\n  each('SELECT segments.date, segments.geo_target_city, user_location_view.country_criterion_id, metrics.clicks, metrics.impressions, metrics.cost_micros, metrics.conversions FROM user_location_view WHERE ' + W + ' AND metrics.impressions > 0', function (r) {\n    var city = r.segments.geoTargetCity || '';\n    var ctry = r.userLocationView && r.userLocationView.countryCriterionId ? 'geoTargetConstants/' + r.userLocationView.countryCriterionId : '';\n    var k = city || ctry || '?';\n    if (city) geoIds[city] = 1; if (ctry) geoIds[ctry] = 1;\n    add(day(r.segments.date).geo, k + '|' + ctry, m(r));\n  });\n  var ten = {};\n  var ids = Object.keys(geoIds);\n  for (var i = 0; i < ids.length; i += 200) {\n    var lo = ids.slice(i, i + 200).map(function (x) { return \"'\" + x + \"'\"; }).join(',');\n    each('SELECT geo_target_constant.resource_name, geo_target_constant.name FROM geo_target_constant WHERE geo_target_constant.resource_name IN (' + lo + ')', function (r) {\n      ten[r.geoTargetConstant.resourceName] = r.geoTargetConstant.name;\n    });\n  }\n\n  function top(o, n) {\n    return Object.keys(o).map(function (k) { return [k, o[k]]; })\n      .sort(function (a, b) { return b[1].c - a[1].c || b[1].i - a[1].i; }).slice(0, n)\n      .map(function (e) { return [e[0], e[1].c, e[1].i, e[1].cost, e[1].conv]; });\n  }\n  var rows = Object.keys(D).sort().map(function (d) {\n    var o = D[d], geo = {};\n    Object.keys(o.geo).forEach(function (k) {\n      var p = k.split('|'), nm = (ten[p[0]] || p[0]) + (p[1] && p[1] !== p[0] ? ', ' + (ten[p[1]] || '') : '');\n      add(geo, nm, o.geo[k]);\n    });\n    var h = [], hi = [], hc = [];\n    for (var j = 0; j < 24; j++) { h.push(o.h[j] || 0); hi.push(o.hi[j] || 0); hc.push(o.hcost[j] || 0); }\n    return { id: 'ads:' + d, updated_at: new Date().toISOString(), data: {\n      d: d, tz: tz, cur: cur, c: o.c, i: o.i, cost: o.cost, conv: o.conv, h: h, hi: hi, hcost: hc,\n      dev: top(o.dev, 5), camp: top(o.camp, 15), st: top(o.st, 40), kw: top(o.kw, 30), geo: top(geo, 25), ca: o.ca\n    } };\n  });\n  if (!rows.length) { Logger.log('Không có số liệu trong ' + tu + ' → ' + den); return; }\n  for (var k = 0; k < rows.length; k += 30) {\n    var res = UrlFetchApp.fetch(URL.replace(/\\/+$/, '') + '/rest/v1/mkt_stats?on_conflict=id', {\n      method: 'post', contentType: 'application/json', muteHttpExceptions: true,\n      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, Prefer: 'resolution=merge-duplicates,return=minimal' },\n      payload: JSON.stringify(rows.slice(k, k + 30))\n    });\n    if (res.getResponseCode() >= 300) throw new Error('Gửi số liệu lỗi ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));\n  }\n  props.setProperty('GB_DA_CHAY', '1');\n  Logger.log('Đã gửi ' + rows.length + ' ngày (' + tu + ' → ' + den + ').');\n}\n";
 
+/* ═══════════ TƯƠNG TÁC TRÊN WEB & KHÁCH LIÊN HỆ THỰC TẾ (22/12/2026) ═══════════
+   Mục riêng trên menu (tab webkhach), có khoảng ngày riêng, không đụng tới mục Thống kê KH liên hệ. Mỗi chi nhánh chỉ hiện web của mình, cùng bộ cột. CHỈ ĐỌC, không ghi gì lên web bán hàng.
+     · Kim Mã    = goodbikevietnamrental.com : mọi cột lấy từ site_events (có từ 11/12/2026)
+     · Võng Thị  = goodbikerental.com        : chỉ có đơn, lấy từ bookings có chữ "EN web" trong tên khách; các cột còn lại chưa có bộ đếm
+   Kết nối riêng DB.webStat {url,key}, KHÔNG dùng DB.webSync vì webSync tự đẩy lịch xe lên web.
+   Nhập ở một chi nhánh là chi nhánh kia dùng được. Không tải tên/SĐT khách.
+   Mặc định xem từ đầu tháng đến hôm nay. Đồ thị theo kiểu mục Phân tích tài chính: mỗi đường một thang đo riêng.
+   Biểu đồ bên phải: khách liên hệ / chốt thực tế, chỉ đọc từ ctRowsIn (cùng số với mục Thống kê KH liên hệ), cùng các ngày với biểu đồ web. */
+const WK_M=[
+  {k:'ss', t:'Lượt truy cập',      c:'#1a73e8'},
+  {k:'zl', t:'Nhấp Zalo',          c:'#188038'},
+  {k:'goi',t:'Nhấp gọi',           c:'#9334e6'},
+  {k:'wa', t:'Nhấp WhatsApp',      c:'#12a4af'},
+  {k:'fm', t:'Mở form đặt xe',     c:'#e8710a'},
+  {k:'dx', t:'Đặt xe thành công',  c:'#d93025'}
+];
+/* Khách thực tế: cùng thứ tự và màu với chỉ số web tương ứng */
+const WK_A=[
+  {k:'lh', t:'Khách liên hệ',      c:'#1a73e8'},
+  {k:'zl', t:'Khách nhắn Zalo',    c:'#188038'},
+  {k:'goi',t:'Khách gọi điện',     c:'#9334e6'},
+  {k:'wa', t:'Khách WhatsApp',     c:'#12a4af'},
+  {k:'web',t:'Khách đặt trên web', c:'#e8710a'},
+  {k:'ch', t:'Khách đã chốt',      c:'#d93025'}
+];
+const WK_VT=CN.so==='2', WK_WEB=WK_VT?'goodbikerental.com':'goodbikevietnamrental.com';
+const WK_DEM_TU='2026-12-11', WK_MAX=4;
+var wk={key:'',days:[],prev:{},busy:false,err:'',at:0,pick:WK_VT?['dx']:['zl','goi','fm','dx'],pickA:['zl','goi','web','ch'],sort:'d',cfg:null};
+const wkCo=(k,d)=>WK_VT?k==='dx':d>=WK_DEM_TU;                  // ngày d có đo chỉ số k không
+var wkR=null;                                                    // null = từ đầu tháng đến hôm nay
+function wkRange(){ const T=todayStr(); if(!wkR) return [T.slice(0,8)+'01',T]; const [f,t]=wkR; return [f,t>T&&f<=T?T:t]; }
+function wkSet(f,t){ if(!f||!t) return; if(t<f){ const x=f; f=t; t=x; } if(ctDaysBetween(f,t)>366) t=addDays(f,365); wkR=[f,t]; wkRender(); }
+function wkNgay(){
+  const el=id=>document.getElementById(id), [f,t]=wkRange(), n=ctDaysBetween(f,t);
+  if(el('wkFrom').value!==f) el('wkFrom').value=f; if(el('wkTo').value!==t) el('wkTo').value=t;
+  el('wkFrom').onchange=e=>{ const v=e.target.value; if(v) wkSet(v,t<v?v:t); };
+  el('wkTo').onchange=e=>{ const v=e.target.value; if(v) wkSet(f>v?v:f,v); };
+  el('wkPrev').onclick=()=>wkSet(addDays(f,-n),addDays(t,-n));
+  el('wkNext').onclick=()=>{ if(t<todayStr()) wkSet(addDays(f,n),addDays(t,n)); };
+  el('wkPreset').onchange=e=>{ const v=e.target.value, T=todayStr(), th=addDays(T,-((new Date(T+'T00:00:00Z').getUTCDay()+6)%7)); e.target.value='';
+    if(v==='7') wkSet(addDays(T,-6),T); else if(v==='30') wkSet(addDays(T,-29),T); else if(v==='week') wkSet(th,T); else if(v==='lastweek') wkSet(addDays(th,-7),addDays(th,-1));
+    else if(v==='month'){ wkR=null; wkRender(); } else if(v==='lastmonth'){ const c=addDays(T.slice(0,8)+'01',-1); wkSet(c.slice(0,8)+'01',c); } };
+  el('wkReload').onclick=()=>wkLoad(true);
+}
+async function wkCfg(){
+  const c=DB.webStat; if(c&&c.url&&c.key) return c;
+  if(wk.cfg) return wk.cfg;
+  try{
+    const {data}=await sb.from(SB_TABLE).select('id,data').in('id',['cfg:webStat','cn2:cfg:webStat']).eq('deleted',false);
+    const v=(data||[]).map(r=>r.data&&r.data.v).find(v=>v&&v.url&&v.key);
+    if(v) wk.cfg=v;
+  }catch(e){}
+  return wk.cfg;
+}
+async function wkGet(c,path){
+  let out=[], last='';
+  for(let p=0;p<200;p++){
+    const r=await fetch(c.url.replace(/\/+$/,'')+'/rest/v1/'+path+(last===''?'':'&id=gt.'+encodeURIComponent(last))+'&order=id.asc&limit=1000',{headers:{apikey:c.key,Authorization:'Bearer '+c.key}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const a=await r.json(); out=out.concat(a); if(a.length<1000) return out;
+    last=a[a.length-1].id;
+  }
+  throw new Error('khoảng ngày quá dài, hãy chọn ngắn hơn');
+}
+function wkBuild(f,t,rows){
+  const by={}, days=[], seen=new Set();
+  for(let d=f;d<=t;d=addDays(d,1)){ const o={d,w:new Date(d+'T00:00:00Z').getUTCDay()}; WK_M.forEach(m=>o[m.k]=wkCo(m.k,d)?0:null); by[d]=o; days.push(o); }
+  const cong=(o,k)=>{ if(o[k]!=null) o[k]++; };
+  rows.forEach(e=>{
+    const o=by[mkVN(e.created_at).d]; if(!o) return;
+    if(WK_VT){ const g=String(e.booking_group_id||e.id); if(!seen.has(g)){ seen.add(g); cong(o,'dx'); } return; }   // đơn nhiều xe = 1 đơn
+    const s=o.d+'|'+e.sid; if(!seen.has(s)){ seen.add(s); cong(o,'ss'); }
+    const k=e.ev==='form_open'?'fm':e.ev==='booking_done'?'dx':e.ev==='contact'?({zalo:'zl',phone:'goi',whatsapp:'wa'})[e.ch]:'';
+    if(k) cong(o,k);
+  });
+  return days;
+}
+const wkTong=(days,k)=>days.length&&days.every(o=>o[k]==null)?null:days.reduce((a,o)=>a+(o[k]||0),0);
+async function wkLoad(force){
+  const [f,t]=wkRange(), key=f+'|'+t;
+  if(wk.busy) return;
+  if(!force&&wk.key===key&&Date.now()-wk.at<5*60e3) return;
+  wk.busy=true; if(wk.key!==key) wk.days=[]; wk.err=''; wkPaint();
+  try{
+    const c=await wkCfg();
+    if(!c) wk.err='nocfg';
+    else{
+      const n=paDDiff(f,t)+1, pf=paShift(f,-n), pt=paShift(f,-1);   // kỳ trước dài bằng kỳ đang xem
+      const q='&created_at=gte.'+encodeURIComponent(mkUtc(pf))+'&created_at=lt.'+encodeURIComponent(mkUtc(t,1));
+      const rows=await wkGet(c,WK_VT?'bookings?select=id,booking_group_id,created_at&customer_name=ilike.*EN%20web*'+q:'site_events?select=id,created_at,sid,ev,ch:extra->>ch'+q);
+      const all=wkBuild(pf,t,rows), tr=all.filter(o=>o.d<=pt);
+      wk.days=all.filter(o=>o.d>=f); wk.prev={};
+      WK_M.forEach(m=>{ wk.prev[m.k]=tr.some(o=>o[m.k]==null)||wk.days.some(o=>o[m.k]==null)?null:wkTong(tr,m.k); });
+      if(!WK_VT) wk.days=wk.days.filter(o=>o.d>=WK_DEM_TU);          // bỏ các ngày chưa có bộ đếm
+    }
+  }catch(e){ wk.err=String(e&&e.message||e); }
+  wk.key=key; wk.at=Date.now(); wk.busy=false; wkPaint();
+  const [f2,t2]=wkRange(); if(f2+'|'+t2!==key) wkLoad();        // đổi ngày trong lúc đang tải
+}
+function wkRender(){
+  const v=document.getElementById('view-webkhach'); if(!v||v.style.display==='none') return;
+  wkNgay();
+  if(typeof sbReady!=='undefined'&&!sbReady) return;
+  if(wk.key&&!wk.busy) wkPaint();                               // khách vừa thêm/sửa → vẽ lại phần thực tế
+  wkLoad();
+}
+/* Khách thực tế theo ngày. Nguồn Zalo / Telephone / WhatsApp / Web ghép với nút tương ứng trên web; còn lại (walk in…) là 'kh' */
+const wkNguon=r=>r.kind==='zalo'?'zl':r.kind==='phone'?'goi':/whats/i.test(r.srcLabel)?'wa':/^web/i.test(r.srcLabel)?'web':'kh';
+function wkAct(f,t){
+  const by={}, days=[], ng={};
+  for(let d=f;d<=t;d=addDays(d,1)){ const o={d,w:new Date(d+'T00:00:00Z').getUTCDay()}; WK_A.forEach(m=>o[m.k]=0); by[d]=o; days.push(o); }
+  ctRowsIn(f,t).forEach(r=>{ const o=by[r.day]; if(!o||r.hidden) return; const k=wkNguon(r), n=ng[k]=ng[k]||{lh:0,ch:0,so:0}, chot=ctIsChot(r);
+    o.lh++; n.lh++; if(k!=='kh') o[k]++; if(chot){ o.ch++; n.ch++; } if(r.close==='soldout') n.so++; });
+  return {days,ng};
+}
+/* Kiểu biểu đồ của mục Phân tích tài chính, khung hẹp hơn để đặt 2 biểu đồ cạnh nhau. Chấm tròn chỉ hiện ở ngày đang trỏ (chỉ có 1 ngày thì luôn hiện) */
+const WK_W=620,WK_H=290,WK_L=26,WK_T=16;
+const wkX=(i,n)=>n===1?WK_W/2:WK_L+i*(WK_W-2*WK_L)/(n-1);
+function wkSvg(days,ms){
+  const W=WK_W,H=WK_H,L=WK_L,T=WK_T,ph=H-T-30,n=days.length,x=i=>wkX(i,n).toFixed(1); let g='';
+  for(let i=0;i<=4;i++) g+=`<line x1="${L}" y1="${T+ph*i/4}" x2="${W-L}" y2="${T+ph*i/4}" stroke="#eef1f5"/>`;
+  g+=`<line class="wk-guide" y1="${T}" y2="${T+ph}" stroke="#cbd5e1" stroke-dasharray="4 4" style="display:none"/>`;
+  ms.forEach(m=>{
+    const mx=Math.max(1,...days.map(o=>o[m.k]||0)), y=v=>(T+ph-v/mx*ph).toFixed(1); let p='', c='', noi=false;
+    days.forEach((o,i)=>{ if(o[m.k]==null){ noi=false; return; } p+=(noi?'L':'M')+x(i)+' '+y(o[m.k]); noi=true;
+      c+=`<circle ${n===1?'':`data-i="${i}" style="display:none"`} cx="${x(i)}" cy="${y(o[m.k])}" r="4.5" fill="#fff" stroke="${m.c}" stroke-width="2.2"/>`; });
+    g+=`<path d="${p}" fill="none" stroke="${m.c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`+c;
+  });
+  const buoc=Math.max(1,Math.ceil(n/12));
+  days.forEach((o,i)=>{ if(i===n-1||(i%buoc===0&&n-1-i>=buoc*.7)) g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#94a3b8">${o.d.slice(8)}/${o.d.slice(5,7)}</text>`; });
+  g+=`<rect class="wk-hit" x="${L}" y="${T}" width="${W-2*L}" height="${ph}" fill="transparent"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ theo ngày">${g}</svg>`;
+}
+/* Một nửa màn hình: 6 thẻ chỉ số + biểu đồ */
+function wkPane(M,pick,days,prev,hint){
+  const full=pick.length>=WK_MAX;
+  return '<div class="pa-metric-cards">'+M.map(m=>{ const v=wkTong(days,m.k), on=pick.includes(m.k), p=prev[m.k];
+      return `<div class="pa-mcard${on?' active':''}${v==null||(!on&&full)?' disabled':''}" data-wkm="${m.k}" style="--mc:${m.c}"><div class="mc-check">✓</div><div class="mc-name"><span class="mc-dot"></span>${m.t}</div><div class="mc-val">${v==null?'—':fmtVND(v)}</div><div class="mc-delta">${v==null?'chưa đo được':p==null?'chưa có kỳ trước':paGrowth(v,p)+' <span style="opacity:.75">vs kỳ trước</span>'}</div></div>`; }).join('')+'</div>'
+    +`<div class="pa-hint muted">${hint}</div><div class="pa-chart-box">`+wkSvg(days,M.filter(m=>pick.includes(m.k)))+'<div class="pa-tip" style="display:none"></div></div>';
+}
+function wkWire(el,M,pick,days){
+  el.querySelectorAll('[data-wkm]').forEach(b=>b.onclick=()=>{ const k=b.dataset.wkm, i=pick.indexOf(k); if(wkTong(days,k)==null) return;
+    if(i>=0){ if(pick.length>1) pick.splice(i,1); } else if(pick.length<WK_MAX) pick.push(k);
+    else { const h=el.querySelector('.pa-hint'); h.style.color='#d93025'; h.textContent='Tối đa '+WK_MAX+' chỉ số, hãy bỏ bớt 1 chỉ số trước khi chọn thêm.'; return; }
+    wkPaint(); });
+}
+/* Trỏ vào một biểu đồ thì cả 2 cùng hiện ngày đó */
+function wkHover(ps){
+  const show=i=>ps.forEach(({el,M,pick,days})=>{
+    const svg=el.querySelector('svg'), tip=el.querySelector('.pa-tip'), gd=svg.querySelector('.wk-guide'), o=days[i];
+    svg.querySelectorAll('circle[data-i]').forEach(c=>{ c.style.display=+c.dataset.i===i?'':'none'; });
+    if(!o){ tip.style.display='none'; gd.style.display='none'; return; }
+    const X=wkX(i,days.length), r=svg.getBoundingClientRect();
+    gd.setAttribute('x1',X); gd.setAttribute('x2',X); gd.style.display='';
+    tip.innerHTML=`<div class="tt-d">${ctDow(o.d)}, ${ctDM(o.d)}</div>`+M.filter(m=>pick.includes(m.k)).map(m=>`<div class="tt-row"><span class="tt-dot" style="background:${m.c}"></span>${m.t}: <b>${o[m.k]==null?'chưa đếm':fmtVND(o[m.k])}</b></div>`).join('');
+    tip.style.display=''; const w=tip.offsetWidth/2; tip.style.left=Math.max(w,Math.min(r.width-w,X/WK_W*r.width))+'px'; tip.style.top=(WK_T/WK_H*r.height+8)+'px'; });
+  ps.forEach(({el,days})=>{ const svg=el.querySelector('svg'), hit=svg.querySelector('.wk-hit'), n=days.length;
+    hit.onmousemove=hit.onmouseenter=e=>{ const r=svg.getBoundingClientRect(); if(!r.width) return;
+      show(n===1?0:Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*WK_W-WK_L)/(WK_W-2*WK_L)*(n-1))))); };
+    hit.onmouseleave=()=>show(-1); });
+}
+/* Tỉ lệ: truy cập → bấm liên hệ/đặt xe → liên hệ thực tế → chốt, rồi tách theo kênh */
+function wkTiLe(ng){
+  const W=k=>wkTong(wk.days,k), pt=(a,b)=>a==null||!b?'—':(Math.round(a/b*1000)/10+'%').replace('.',','), so=v=>v==null?'—':fmtVND(v);
+  const N=k=>ng[k]||{lh:0,ch:0,so:0}, KENH=[['zl','Zalo','zl'],['goi','Gọi điện','goi'],['wa','WhatsApp','wa'],['dx','Đặt trên web','web']];
+  const g={w:null,lh:0,ch:0,so:0}; KENH.forEach(([w,,a])=>{ const v=W(w), n=N(a); if(v!=null) g.w=(g.w||0)+v; ['lh','ch','so'].forEach(x=>g[x]+=n[x]); });
+  if(WK_VT) g.w=null;                                            // mới đo được 1 trong 4 kênh, cộng lại sẽ sai
+  const ss=W('ss'), buoc=(t,v,p,c)=>`<div class="wk-step" style="--mc:${c}"><div class="l">${t}</div><div class="v">${so(v)}</div><div class="h">${p}</div></div>`;
+  const dong=(t,w,n,cls)=>`<tr class="${cls||''}"><td>${t}</td><td>${so(w)}</td><td>${n.lh}</td><td>${n.ch}</td><td>${pt(n.lh,w)}</td><td>${pt(n.ch,n.lh-n.so)}</td></tr>`;
+  return '<h3 class="wk-h">Tỉ lệ từ web đến khách chốt thực tế</h3><div class="wk-steps">'
+    +buoc('Lượt truy cập web',ss,ss==null?'chưa đo được':'100%','#1a73e8')
+    +buoc('Lượt bấm liên hệ, đặt xe',g.w,g.w==null?'chưa đo được':pt(g.w,ss)+' lượt truy cập','#e8710a')
+    +buoc('Khách liên hệ thực tế',g.lh,ss?pt(g.lh,ss)+' lượt truy cập':'4 kênh trên web','#188038')
+    +buoc('Khách đã chốt',g.ch,(ss?pt(g.ch,ss)+' lượt truy cập · ':'')+pt(g.ch,g.lh-g.so)+' khách liên hệ','#d93025')+'</div>'
+    +'<div style="overflow-x:auto"><table class="wk-t" id="wkKenh"><tr><th>Kênh</th><th>Lượt trên web</th><th>Khách liên hệ thực tế</th><th>Đã chốt</th><th>Liên hệ / lượt trên web</th><th>Tỉ lệ chốt</th></tr>'
+    +KENH.map(([w,t,a])=>dong(t,W(w),N(a))).join('')+dong('Cộng 4 kênh',g.w,g,'total')+dong('Walk in và nguồn khác',null,N('kh'))+'</table></div>'
+    +'<div class="muted" style="font-size:12px;margin-top:8px">Hai bên ghép theo kênh và theo ngày, không theo từng khách. Khách có thể gọi hoặc nhắn từ Google Maps, quảng cáo hay số lưu sẵn mà không bấm nút trên web, nên tỉ lệ liên hệ / lượt trên web có thể trên 100%. Tỉ lệ chốt không tính khách hết xe.</div>';
+}
+function wkPaint(){
+  const box=document.getElementById('wkBody'), sub=document.getElementById('wkSub'); if(!box) return;
+  const [f,t]=wkRange(); if(document.getElementById('wkKey')&&wk.err==='nocfg') return;      // đang nhập kết nối thì không vẽ lại
+  const coWeb=!wk.err&&wk.days.length>0, days=coWeb?wk.days:[], a=coWeb?days[0].d:f, b=coWeb?days[days.length-1].d:t;
+  sub.textContent=WK_WEB+' · '+ctRangeText(a,b);
+  const act=wkAct(a,b), n=act.days.length, tr=wkAct(paShift(a,-n),paShift(a,-1)).days, prevA={}; WK_A.forEach(m=>prevA[m.k]=wkTong(tr,m.k));
+  box.innerHTML='<div class="wk-2"><div class="wk-p"><h3 class="wk-h">Khách tương tác trên web</h3><div id="wkWeb"></div></div><div class="wk-p"><h3 class="wk-h">Khách liên hệ và chốt thực tế</h3><div id="wkThuc"></div></div></div><div id="wkDuoi"></div>';
+  const web=document.getElementById('wkWeb'), thuc=document.getElementById('wkThuc'), duoi=document.getElementById('wkDuoi');
+  thuc.innerHTML=wkPane(WK_A,wk.pickA,act.days,prevA,'Khách liên hệ gồm cả walk in. Mỗi đường có thang đo riêng.');
+  wkWire(thuc,WK_A,wk.pickA,act.days);
+  const ps=[{el:thuc,M:WK_A,pick:wk.pickA,days:act.days}];
+  if(coWeb){
+    web.innerHTML=wkPane(WK_M,wk.pick,days,wk.prev,WK_VT?'Web này mới đo được số đơn đặt xe.':`Chọn tối đa <b>${WK_MAX} chỉ số</b> mỗi biểu đồ, trỏ chuột để xem số.`);
+    wkWire(web,WK_M,wk.pick,days); ps.push({el:web,M:WK_M,pick:wk.pick,days});
+  } else wkLoi(web);
+  wkHover(ps);
+  /* Bảng theo ngày của 2 bên: cùng thứ tự ngày để so ngang từng dòng. Khoá sắp xếp bên thực tế có tiền tố 'a:' */
+  const thu=o=>(o.w+6)%7, ben=wk.sort.startsWith('a:')?act.days:days, kh=wk.sort.replace('a:',''), so=(x,y)=>x.d<y.d?-1:1, tw={};
+  days.forEach(o=>{ tw[o.d]=o; }); const ta={}; act.days.forEach(o=>{ ta[o.d]=o; });
+  const thuTu=(kh==='d'||kh==='w'||!ben.length?act.days:ben).slice().sort((x,y)=>(kh==='w'?thu(x)-thu(y):kh==='d'||!ben.length?0:(y[kh]??-1)-(x[kh]??-1))||so(x,y)).map(o=>o.d);
+  const bang=(id,M,by,ds,tt)=>{ const mt=k=>wk.sort===k?' ▾':'';
+    return `<div style="overflow-x:auto;margin-top:10px"><table class="wk-t wk-ngay" id="${id}"><tr><th data-wks="d">Ngày${mt('d')}</th><th data-wks="w">Thứ${mt('w')}</th>`+M.map(m=>`<th data-wks="${tt+m.k}">${m.t}${mt(tt+m.k)}</th>`).join('')+'</tr>'
+      +thuTu.map(d=>by[d]).filter(Boolean).map(o=>`<tr class="${({5:'t6',6:'t7',0:'cn'})[o.w]||''}"><td>${ctDM(o.d)}</td><td>${ctDow(o.d)}</td>${M.map(m=>`<td>${o[m.k]==null?'—':o[m.k]}</td>`).join('')}</tr>`).join('')
+      +'<tr class="total"><td colspan="2">Tổng</td>'+M.map(m=>`<td>${wkTong(ds,m.k)??'—'}</td>`).join('')+'</tr></table></div>'; };
+  const chu=t=>`<div class="muted" style="font-size:12px;margin-top:8px">${t}</div>`;
+  if(coWeb) web.insertAdjacentHTML('beforeend',bang('wkTbl',WK_M,tw,days,'')+chu('Bấm tiêu đề cột để sắp xếp. '+(WK_VT?'Web Võng Thị chưa có bộ đếm lượt truy cập và lượt nhấp nên các cột đó hiện dấu —. Số đơn lấy từ bảng đơn của web.':'Bộ đếm có từ 11/12/2026, các ngày trước đó không có số liệu.')));
+  thuc.insertAdjacentHTML('beforeend',bang('wkTblA',WK_A,ta,act.days,'a:')+chu('Số lấy từ mục Thống kê KH liên hệ. Sắp xếp một bảng thì bảng kia đổi theo cùng thứ tự ngày.'));
+  box.querySelectorAll('[data-wks]').forEach(h=>h.onclick=()=>{ wk.sort=h.dataset.wks; wkPaint(); });
+  if(coWeb) duoi.innerHTML=wkTiLe(act.ng);
+}
+/* Nửa web khi chưa có số liệu: đang tải / chưa kết nối / lỗi */
+function wkLoi(box){
+  if(wk.err==='nocfg'){
+    box.innerHTML=(typeof viewMode!=='undefined'&&viewMode)?'<div class="muted" style="margin-top:10px">Chưa kết nối web bán hàng.</div>':
+      '<div class="muted" style="font-size:13px;margin-top:10px">Nhập địa chỉ và khoá <b>anon</b> Supabase của web bán hàng một lần, cả 2 chi nhánh dùng chung. Kết nối này chỉ để đọc số liệu.</div>'
+      +'<div class="wk-con"><input type="text" id="wkUrl" placeholder="https://xxxx.supabase.co"><input type="password" id="wkKey" placeholder="Khoá anon" autocomplete="off"><button class="ct-pri" id="wkSave">Lưu kết nối</button></div>';
+    const b=document.getElementById('wkSave'); if(b) b.onclick=()=>{ const u=document.getElementById('wkUrl').value.trim(), k=document.getElementById('wkKey').value.trim(); if(!/^https:\/\//.test(u)||!k){ alert('Nhập đủ địa chỉ (https://…) và khoá anon.'); return; } DB.webStat={url:u,key:k}; box.innerHTML=''; save(); wkLoad(true); };
+    return;
+  }
+  if(wk.err){ box.innerHTML='<div class="ct-alert" style="display:block;margin-top:10px">Không đọc được số liệu web bán hàng: '+mkEsc(wk.err)+(DB.webStat?' <button class="ct-btn" id="wkDoi">Nhập lại kết nối</button>':'')+'</div>'; const b=document.getElementById('wkDoi'); if(b) b.onclick=()=>{ delete DB.webStat; wk.cfg=null; save(); wk.err='nocfg'; wkPaint(); }; return; }
+  box.innerHTML='<div class="muted" style="margin-top:10px">'+(wk.busy||!wk.key?'⏳ Đang tải…':'Chưa có số liệu trong khoảng này. Bộ đếm có từ 11/12/2026.')+'</div>';
+}
+
 function renderContacts(){
   const view=document.getElementById('view-contacts'); if(!view) return;
   const [from,to]=ctCurRange(), multi=from!==to;
@@ -13052,6 +13314,7 @@ function renderChatLuong(){
     hopdong: '<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     chatluong: '<path d="M3.5 18a9 9 0 1117 0"/><path d="M12 14l4-5"/>',
     thuchi: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+    webkhach: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
     contacts: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     coc: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>',
     baoduong: '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
