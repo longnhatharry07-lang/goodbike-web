@@ -2529,7 +2529,7 @@ body.gb-shell #tabs .tab.gb-more{display:none}
   <!-- WEB & KHÁCH CHỐT: tương tác trên web bán hàng so với khách liên hệ, chốt thực tế (wk*) -->
   <section class="view" id="view-webkhach" style="display:none">
     <div class="card" id="wkCard">
-      <div class="ct-top"><div><h2 style="margin:0">Khách tương tác web, Google Maps và khách chốt thực tế</h2><div class="ct-sub" id="wkSub"></div></div>
+      <div class="ct-top"><div><h2 style="margin:0" id="wkTieuDe">Khách tương tác web, Google Maps và khách chốt thực tế</h2><div class="ct-sub" id="wkSub"></div></div>
         <div class="ct-range">
           <button class="ct-btn" id="wkPrev" title="Kỳ trước">◀</button>
           <input type="date" id="wkFrom" title="Từ ngày"><span class="muted">→</span><input type="date" id="wkTo" title="Đến ngày">
@@ -4289,7 +4289,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-23-vongthi1';
+const BAN_APP='2026-12-23-vongthi2';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -9557,7 +9557,7 @@ const WK_M=[
   {k:'mg', t:'Maps: bấm gọi',      c:'#8a4b00', maps:1},           // 3 chỉ số Google Maps, đường nét đứt
   {k:'md', t:'Maps: chỉ đường',    c:'#0b8fac', maps:1},
   {k:'mw', t:'Maps: nhấp web',     c:'#c99700', maps:1}
-];
+].filter(m=>CN.so!=='2'||!m.maps);                               // Võng Thị chỉ xem số web, không hiện Google Maps
 /* Khách thực tế: cùng thứ tự và màu với chỉ số web tương ứng */
 const WK_A=[
   {k:'lh', t:'Khách liên hệ',      c:'#1a73e8'},
@@ -9569,7 +9569,7 @@ const WK_A=[
 ];
 const WK_VT=CN.so==='2', WK_WEB=WK_VT?'goodbikerental.com':'goodbikevietnamrental.com';
 const WK_DEM_TU=WK_VT?'2026-12-23':'2026-12-11', WK_MAX=4;
-var wk={key:'',days:[],prev:{},busy:false,err:'',at:0,pick:WK_VT?['mg','md','mw','dx']:['zl','goi','fm','dx'],pickA:['zl','goi','web','ch'],sort:'d',cfg:null};
+var wk={key:'',days:[],prev:{},busy:false,err:'',at:0,pick:WK_VT?['goi','wa','fm','dx']:['zl','goi','fm','dx'],pickA:['zl','goi','web','ch'],sort:'d',cfg:null};
 const WK_MK=WK_M.filter(m=>m.maps).map(m=>m.k);
 const wkCo=(k,d)=>!WK_MK.includes(k)&&(d>=WK_DEM_TU||(WK_VT&&k==='dx'));                  // ngày d có đo chỉ số k không
 /* Khoảng ngày: wkP = nút chọn nhanh đang bật (tự chạy theo ngày hiện tại), hết bật thì dùng wkR. wkTr = khoảng trước khi bấm vào 1 ngày trong bảng */
@@ -9592,7 +9592,7 @@ function wkNgay(){
   const bat=wkP||(WK_NHANH.find(([k])=>wkKy(k).join()===[f,t].join())||[''])[0];
   el('wkNhanh').innerHTML=(wkTr?'<button data-wkn="" class="ve">← Quay lại</button>':'')+WK_NHANH.map(([k,ten])=>`<button data-wkn="${k}" class="${k===bat?'on':''}" aria-pressed="${k===bat}">${ten}</button>`).join('');
   el('wkNhanh').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.wkn) wkP=b.dataset.wkn; else [wkP,wkR]=wkTr; wkTr=null; wkCuon=0; wkRender(); });
-  el('wkMaps').style.display=viewMode?'none':''; el('wkMaps').onclick=wkMapsNhap;
+  el('wkMaps').style.display=viewMode||WK_VT?'none':''; if(WK_VT) el('wkTieuDe').textContent='Khách tương tác web và khách chốt thực tế'; el('wkMaps').onclick=wkMapsNhap;
   el('wkReload').onclick=()=>wkLoad(true);
 }
 async function wkCfg(){
@@ -9716,7 +9716,7 @@ function wkSvg(days,ms){
   g+=`<line class="wk-guide" y1="${T}" y2="${T+ph}" stroke="#cbd5e1" stroke-dasharray="4 4" style="display:none"/>`;
   ms.forEach(m=>{
     const mx=Math.max(1,...days.map(o=>o[m.k]||0)), y=v=>(T+ph-v/mx*ph).toFixed(1); let p='', c='', noi=false;
-    days.forEach((o,i)=>{ if(o[m.k]==null){ noi=false; return; } p+=(noi?'L':'M')+x(i)+' '+y(o[m.k]); noi=true;
+    days.forEach((o,i)=>{ if(o[m.k]==null){ noi=false; return; } p+=(noi?'L':'M')+x(i)+' '+y(o[m.k]); if(n>1&&!noi&&(i===n-1||days[i+1][m.k]==null)) c+=`<circle cx="${x(i)}" cy="${y(o[m.k])}" r="3" fill="${m.c}"/>`; noi=true;      // ngày đứng lẻ không có đường nối thì chấm 1 điểm
       c+=`<circle ${n===1?'':`data-i="${i}" style="display:none"`} cx="${x(i)}" cy="${y(o[m.k])}" r="4.5" fill="#fff" stroke="${m.c}" stroke-width="2.2"/>`; });
     g+=`<path d="${p}" fill="none" stroke="${m.c}" stroke-width="2.2"${m.maps?' stroke-dasharray="6 5"':''} stroke-linejoin="round" stroke-linecap="round"/>`+c;
   });
@@ -9777,13 +9777,13 @@ function wkPaint(){
   const coWeb=!wk.err&&wk.key===f+'|'+t&&wk.days.length>0, gio=f===t, days=coWeb?wk.days:[], a=coWeb?days[0].d:f, b=coWeb?days[days.length-1].d:t;
   const den=wkMapsDen(); sub.textContent=WK_WEB+' · '+ctRangeText(a,b)+(f<WK_DEM_TU?' · bộ đếm web có từ '+ctDM(WK_DEM_TU):'')+(coWeb&&wk.at?' · số web cập nhật lúc '+new Date(wk.at).toTimeString().slice(0,5)+', tự làm mới mỗi giờ':'')+(den?' · số Google Maps có đến '+ctDM(den):'');
   const act=wkAct(a,b), n=ctDaysBetween(a,b), tr=wkAct(paShift(a,-n),paShift(a,-1)).days, prevA={}; WK_A.forEach(m=>prevA[m.k]=wkTong(tr,m.k));
-  box.innerHTML='<div class="wk-2"><div class="wk-p"><h3 class="wk-h">Khách tương tác trên web và Google Maps</h3><div id="wkWeb"></div></div><div class="wk-p"><h3 class="wk-h">Khách liên hệ và chốt thực tế</h3><div id="wkThuc"></div></div></div><div id="wkDuoi"></div>';
+  box.innerHTML='<div class="wk-2"><div class="wk-p"><h3 class="wk-h">Khách tương tác trên web'+(WK_VT?'':' và Google Maps')+'</h3><div id="wkWeb"></div></div><div class="wk-p"><h3 class="wk-h">Khách liên hệ và chốt thực tế</h3><div id="wkThuc"></div></div></div><div id="wkDuoi"></div>';
   const web=document.getElementById('wkWeb'), thuc=document.getElementById('wkThuc'), duoi=document.getElementById('wkDuoi');
   thuc.innerHTML=wkPane(WK_A,wk.pickA,act.days,prevA,'Khách liên hệ gồm cả walk in. Mỗi đường có thang đo riêng.');
   wkWire(thuc,WK_A,wk.pickA,act.days);
   const ps=[{el:thuc,M:WK_A,pick:wk.pickA,days:act.days}];
   if(coWeb){
-    web.innerHTML=wkPane(WK_M,wk.pick,days,wk.prev,`Chọn tối đa <b>${WK_MAX} chỉ số</b> mỗi biểu đồ, trỏ chuột để xem số. Nét đứt là Google Maps.`);
+    web.innerHTML=wkPane(WK_M,wk.pick,days,wk.prev,`Chọn tối đa <b>${WK_MAX} chỉ số</b> mỗi biểu đồ, trỏ chuột để xem số.${WK_VT?'':' Nét đứt là Google Maps.'}`);
     wkWire(web,WK_M,wk.pick,days); ps.push({el:web,M:WK_M,pick:wk.pick,days});
   } else wkLoi(web);
   wkHover(ps);
@@ -9798,7 +9798,7 @@ function wkPaint(){
       +(act.kr?`<tr><td>${tt?'Chưa ghi giờ':'&nbsp;'}</td>`+M.map(m=>`<td>${tt?kr[m.k]:''}</td>`).join('')+'</tr>':'')
       +`</tbody><tfoot><tr class="total"><td colspan="${gio?1:2}">Tổng</td>`+M.map(m=>`<td>${so(wkTong(ds,m.k))}</td>`).join('')+'</tr></tfoot></table></div>'; };
   const chu=t=>`<div class="muted" style="font-size:12px;margin-top:8px">${t}</div>`;
-  if(coWeb) web.insertAdjacentHTML('beforeend',bang('wkTbl',WK_M,tw,days,'')+chu((gio?'':'Bấm vào một ngày để xem theo giờ. ')+'Bấm tiêu đề cột để sắp xếp. '+(gio?'Khách ở trên web qua 2 giờ được đếm ở cả 2 dòng, dòng Tổng chỉ tính 1 lần.':'Bộ đếm có từ '+ctDM(WK_DEM_TU)+', các ngày trước đó không có số liệu'+(WK_VT?', trừ số đơn đặt xe.':'.'))+' Số Google Maps chép từ hồ sơ doanh nghiệp trên Google, Google trả chậm vài ngày'+(gio?' và không có theo giờ, chỉ có tổng cả ngày.':'.')));
+  if(coWeb) web.insertAdjacentHTML('beforeend',bang('wkTbl',WK_M,tw,days,'')+chu((gio?'':'Bấm vào một ngày để xem theo giờ. ')+'Bấm tiêu đề cột để sắp xếp. '+(gio?'Khách ở trên web qua 2 giờ được đếm ở cả 2 dòng, dòng Tổng chỉ tính 1 lần.':'Bộ đếm có từ '+ctDM(WK_DEM_TU)+', các ngày trước đó không có số liệu'+(WK_VT?', trừ số đơn đặt xe.':'.'))+(WK_VT?'':' Số Google Maps chép từ hồ sơ doanh nghiệp trên Google, Google trả chậm vài ngày'+(gio?' và không có theo giờ, chỉ có tổng cả ngày.':'.'))));
   if(coWeb){ const c=[web,thuc].map(x=>x.querySelector('.pa-metric-cards')); if(web.getBoundingClientRect().top===thuc.getBoundingClientRect().top) c[1].style.minHeight=c[0].offsetHeight+'px'; }      // 2 biểu đồ thẳng hàng
   thuc.insertAdjacentHTML('beforeend',bang('wkTblA',WK_A,ta,act.days,'a:',act.kr)+chu('Số lấy từ mục Thống kê KH liên hệ'+(gio?', theo giờ nhân viên ghi':'')+'. Hai bảng cuộn và sắp xếp cùng nhau.'));
   box.querySelectorAll('[data-wks]').forEach(h=>h.onclick=()=>{ wk.sort=h.dataset.wks; wkCuon=0; wkPaint(); });
