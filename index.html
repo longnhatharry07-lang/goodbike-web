@@ -3745,7 +3745,7 @@ function dnJoinPicker(b){
 function hdNoDoan(m){ return 'GB-'+String((m[0]||{}).arrive||'').slice(2).replace(/-/g,'')+'-DOAN'+m.length; }
 function hdNoiDungDoan(m){
   const g=splitGuest((m[0]||{}).guest||''), ph=String(g.phone||'').replace(/[^\d]/g,'');
-  let nm=hdKhongDau(g.name), mk=()=>['GOODBIKE','DOAN',m.length+'XE',nm,ph].filter(Boolean).join(' '), out=mk();
+  let nm=hdKhongDau(g.name), mk=()=>[hdNdDau(),'DOAN',m.length+'XE',nm,ph].filter(Boolean).join(' '), out=mk();
   if(out.length>60){ nm=nm.slice(0,Math.max(0,nm.length-(out.length-60))).trim(); out=mk(); }
   return out.slice(0,60);
 }
@@ -4289,7 +4289,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-23-vongthi2';
+const BAN_APP='2026-12-25-stkvongthi';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -6490,10 +6490,12 @@ const HD_LIB_QR='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 const HD_LIB_JSQR='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 const HD_BANKS={'970436':'Vietcombank','970415':'VietinBank','970418':'BIDV','970405':'Agribank','970422':'MB Bank','970407':'Techcombank','970416':'ACB','970432':'VPBank','970423':'TPBank','970403':'Sacombank','970437':'HDBank','970441':'VIB','970443':'SHB','970431':'Eximbank','970426':'MSB','970448':'OCB','970454':'Viet Capital Bank','970429':'SCB','970440':'SeABank','970449':'LPBank','970427':'VietABank','970428':'Nam A Bank','970412':'PVcomBank','970425':'ABBANK','970438':'BaoViet Bank','970409':'Bac A Bank','970430':'PG Bank','970400':'Saigonbank','970419':'NCB','970452':'KienlongBank','963388':'Timo','971005':'Viettel Money','971011':'VNPT Money'};
 function hdKhongDau(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+// 64 Võng Thị: nội dung CK chỉ gồm tên xe + tên khách + SĐT (anh Harry 25/12/2026); Kim Mã vẫn có chữ GOODBIKE ở đầu
+function hdNdDau(){ return CN.so==='2'?'':'GOODBIKE'; }
 function hdNoiDung(b){
   const g=splitGuest(b.guest||''), xe=hdKhongDau(b.xe), ph=String(g.phone||'').replace(/[^\d]/g,'');
-  let nm=hdKhongDau(g.name), out=['GOODBIKE',xe,nm,ph].filter(Boolean).join(' ');
-  if(out.length>60){ nm=nm.slice(0,Math.max(0,nm.length-(out.length-60))).trim(); out=['GOODBIKE',xe,nm,ph].filter(Boolean).join(' '); }
+  let nm=hdKhongDau(g.name), out=[hdNdDau(),xe,nm,ph].filter(Boolean).join(' ');
+  if(out.length>60){ nm=nm.slice(0,Math.max(0,nm.length-(out.length-60))).trim(); out=[hdNdDau(),xe,nm,ph].filter(Boolean).join(' '); }
   return out.slice(0,60);
 }
 // TLV EMVCo
@@ -6511,7 +6513,11 @@ function hdCrc16(str){ let c=0xFFFF; for(let i=0;i<str.length;i++){ c^=str.charC
 const HD_BANK_MAC_DINH={bin:'970407',acc:'MS00T08228403886049',
   raw:'00020101021138630010A000000727013300069704070119MS00T082284038860490208QRIBFTTA53037045802VN8315T08228403886049840063040A03',
   name:'HO KINH DOANH GOODBIKE RENTAL',accShow:'1907 0587 4900 12'};
-function hdBankNow(){ const b=DB.hdBank; return (b&&b.bin&&b.acc)?b:HD_BANK_MAC_DINH; }
+/* 25/12/2026: chi nhánh 64 Võng Thị nhận tiền vào STK cá nhân BIDV (mã QR gốc anh Harry gửi). Kim Mã vẫn dùng QR cửa hàng ở trên. */
+const HD_BANK_CN={'2':{bin:'970418',acc:'2154383887',
+  raw:'00020101021138540010A00000072701240006970418011021543838870208QRIBFTTA53037045802VN6304EB19',
+  name:'NGUYEN DUY ANH',accShow:'2154383887'}};
+function hdBankNow(){ const b=DB.hdBank; return (b&&b.bin&&b.acc)?b:(HD_BANK_CN[CN.so]||HD_BANK_MAC_DINH); }
 function hdVietQr(bk,amount,content){
   if(bk.raw){   // mã QR cửa hàng: giữ nguyên mọi trường (kể cả 83/84), chỉ đổi 01→12 và thêm số tiền + nội dung
     const t=hdTlvParse(bk.raw); delete t['63']; t['01']='12';
