@@ -4347,7 +4347,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-31-luong';
+const BAN_APP='2026-12-31-luong2';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -7066,9 +7066,10 @@ document.getElementById('shBack').onclick=()=>switchTab('lichtrinh');
 document.getElementById('shAddNv').onclick=shipAddStaff;
 /* ====== LƯƠNG NHÂN VIÊN (31/12/2026) ======
    DB.luongNV (cfg)  : [{id,ten,gia}] — danh sách nhân viên + đơn giá giờ mặc định
-   DB.luong   (dòng) : {id:'luong:<tháng>:<nv>',ym,nv,ten,gio,gia,tn,dt,rv,ung, gc_gio,gc_tn,gc_dt,gc_rv,gc_ung} (gc_* = ghi chú từng mục tiền, in trên phiếu)
+   DB.luong   (dòng) : {id:'luong:<tháng>:<nv>',ym,nv,ten,gio,gia,tn,dt,rv,ung, gc_gio,gc_tn,gc_dt,gc_rv,gc_ship,gc_ung} (gc_* = ghi chú từng mục tiền, in trên phiếu)
    Tổng = gio×gia + tn (trách nhiệm) + dt (doanh thu) + rv (review). ung = tiền đã ứng và ĐÃ ghi ở Bảng chi.
-   Lệnh chi = khoản chi 'dinhphi' mã cố định 'chiluong:<tháng>:<nv>', số tiền = Tổng − đã ứng, ngày cuối tháng lương
+   Tiền ship: tự lấy từ booking (cùng cách chia với tab Tiền ship), CÓ trong Tổng tiền trên phiếu nhưng KHÔNG phải chi phí (khách trả cho nhân viên).
+   Lệnh chi = khoản chi 'dinhphi' mã cố định 'chiluong:<tháng>:<nv>', số tiền = Tổng − ship − đã ứng, ngày cuối tháng lương
    → bấm lại hay bấm từ máy khác cũng không sinh bản sao. */
 const LG_GIA=27000;
 const LG_NV_KM=[['lam','Lâm'],['tuananh','Tuấn Anh'],['tung','Tùng'],['anhtuan','Anh Tuấn']];
@@ -7081,8 +7082,17 @@ function lgList(ym){   // nhân viên đang làm + người đã gỡ nhưng th�
   (DB.luong||[]).forEach(r=>{ if(r&&r.ym===ym&&!l.some(x=>x.nv===r.nv)) l.push(r); });
   return l;
 }
-function lgCalc(r){ const luong=Math.round((+r.gio||0)*(r.gia==null?LG_GIA:+r.gia||0));
-  const tong=luong+(+r.tn||0)+(+r.dt||0)+(+r.rv||0), ung=+r.ung||0; return {luong,tong,ung,con:tong-ung}; }
+/* Tiền ship của từng người trong tháng: chuyến 2 người chia đôi, 1 người nhận cả; tháng đang chạy tính tới hôm nay (giống tab Tiền ship) */
+function lgShipAll(ym){
+  const T=todayStr(), e=ymEnd(ym), by={}; let thieu=0, soThieu=0;
+  shipTrips(ym+'-01',e<T?e:T).forEach(x=>{ const ns=[x.nv,x.nv2].filter(Boolean); if(!ns.length){ thieu+=x.amt; soThieu++; return; }
+    ns.forEach(n=>{ const o=by[n.toLowerCase()]||(by[n.toLowerCase()]={ten:n,n:0,amt:0}); o.n++; o.amt+=x.amt/ns.length; }); });
+  return {by,thieu,soThieu};
+}
+function lgShipKey(r){ const n=lgNV().find(x=>x.id===r.nv); return String((n&&n.shipTen)||r.ten||'').trim().toLowerCase(); }   // đổi tên trên thẻ lương vẫn giữ tên ở Tiền ship
+function lgShip(r,all){ const o=(all||lgShipAll(r.ym)).by[lgShipKey(r)]; return o?{n:o.n,amt:Math.round(o.amt)}:{n:0,amt:0}; }
+function lgCalc(r,all){ const luong=Math.round((+r.gio||0)*(r.gia==null?LG_GIA:+r.gia||0)), thuong=(+r.tn||0)+(+r.dt||0)+(+r.rv||0), sp=lgShip(r,all);
+  const cp=luong+thuong, tong=cp+sp.amt, ung=+r.ung||0; return {luong,thuong,cp,ship:sp.amt,shipN:sp.n,tong,ung,con:tong-ung,chi:Math.max(cp-ung,0)}; }
 function lgSo(v,gio){
   v=String(v||'').trim().toLowerCase();
   if(gio){ const n=parseFloat(v.replace(',','.')); return n>0?Math.round(n*100)/100:0; }
@@ -7090,10 +7100,10 @@ function lgSo(v,gio){
 }
 function lgChiId(ym,nv){ return 'chiluong:'+ym+':'+nv; }
 function lgChi(r){ return DB.expenses.find(e=>e&&e.id===lgChiId(r.ym,r.nv)); }
-function lgNote(r){ const c=lgCalc(r); return (+r.gio||0)+' giờ × '+fmtVND(r.gia)+(c.tong-c.luong?' + thưởng '+fmtVND(c.tong-c.luong):'')+(c.ung?' − đã ứng '+fmtVND(c.ung):''); }
+function lgNote(r){ const c=lgCalc(r); return (+r.gio||0)+' giờ × '+fmtVND(r.gia)+(c.thuong?' + thưởng '+fmtVND(c.thuong):'')+(c.ung?' − đã ứng '+fmtVND(c.ung):''); }
 function lgState(r){ const c=lgCalc(r), e=lgChi(r);
-  if(e) return +e.amt===Math.max(c.con,0)?'ok':'lech';
-  return c.con>0?'chua':(c.tong>0?'du':'trong'); }
+  if(e) return +e.amt===c.chi?'ok':'lech';
+  return c.chi>0?'chua':(c.cp>0?'du':'trong'); }
 function lgInp(r,k,lb){ const v=+r[k]||0, ro=(typeof viewMode!=='undefined'&&viewMode)?' disabled':'';
   return `<input type="text" inputmode="${k==='gio'?'decimal':'numeric'}" data-nv="${r.nv}" data-lf="${k}" aria-label="${lb}" value="${k==='gio'?(v||''):(v||k==='gia'?fmtVND(v):'')}" placeholder="0"${ro}>`; }
 function lgGc(r,k,lb){ return `<input type="text" class="lg-gc" maxlength="150" data-nv="${r.nv}" data-lf="gc_${k}" aria-label="Ghi chú ${lb}" value="${escNote(r['gc_'+k])}" placeholder="Ghi chú"${(typeof viewMode!=='undefined'&&viewMode)?' disabled':''}>`; }
@@ -7103,6 +7113,7 @@ function lgCard(r){
     <div class="lg-hr"><div><label>Số giờ làm việc</label>${lgInp(r,'gio','Số giờ làm việc')}</div><i>×</i><div><label>Đơn giá / giờ</label>${lgInp(r,'gia','Đơn giá mỗi giờ')}</div></div>
     <div class="lg-it"><div class="lg-hr-t"><span>Tiền giờ làm</span><b data-o="luong"></b></div>${lgGc(r,'gio','tiền giờ làm')}</div>
     ${LG_THUONG.map(x=>`<div class="lg-it"><div class="lg-line"><span>${x[1]}</span>${lgInp(r,x[0],x[1])}</div>${lgGc(r,x[0],x[1])}</div>`).join('')}
+    <div class="lg-it"><div class="lg-hr-t"><span>Tiền ship <small class="muted" data-o="shipn"></small></span><b data-o="ship"></b></div>${lgGc(r,'ship','tiền ship')}</div>
     <div class="lg-tot"><span>Tổng tiền</span><b data-o="tong"></b></div>
     <div class="lg-it"><div class="lg-line"><span>Đã ứng trước</span>${lgInp(r,'ung','Đã ứng trước')}</div>${lgGc(r,'ung','đã ứng trước')}</div>
     <div class="lg-con" data-o="conrow"><span>Còn nhận</span><b data-o="con"></b></div>
@@ -7112,7 +7123,7 @@ function lgCard(r){
 function lgTong(r){   // chỉ cập nhật các con số trên thẻ, không vẽ lại ô nhập
   const el=[...document.querySelectorAll('#lgCards [data-card]')].find(x=>x.dataset.card===r.nv); if(!el) return;
   const c=lgCalc(r), o=k=>el.querySelector('[data-o="'+k+'"]');
-  o('luong').textContent=fmtVND(c.luong)+'đ'; o('tong').textContent=fmtVND(c.tong)+'đ'; o('con').textContent=fmtVND(c.con)+'đ';
+  o('luong').textContent=fmtVND(c.luong)+'đ'; o('ship').textContent=fmtVND(c.ship)+'đ'; o('shipn').textContent=c.shipN?'· '+c.shipN+' chuyến':''; o('tong').textContent=fmtVND(c.tong)+'đ'; o('con').textContent=fmtVND(c.con)+'đ';
   o('conrow').style.display=c.ung?'':'none';
 }
 function renderLuong(){
@@ -7127,16 +7138,18 @@ function renderLuong(){
 }
 function lgTay(ym){ return DB.expenses.filter(e=>(e.date||'').slice(0,7)===ym&&isLuong(e)&&!String(e.id).startsWith('chiluong:')); }
 function lgSumVe(ym,l){
-  const m=n=>n?fmtVND(n)+'đ':'–', T={gio:0,luong:0,tn:0,dt:0,rv:0,tong:0,ung:0,con:0}, ST={ok:'Đã ghi định phí',lech:'Khác lệnh đã ghi',chua:'Chưa ghi',du:'Đã ứng đủ',trong:'Chưa nhập'};
-  const rows=l.map(r=>{ const c=lgCalc(r), s=lgState(r);
+  const m=n=>n?fmtVND(n)+'đ':'–', T={gio:0,luong:0,tn:0,dt:0,rv:0,cp:0,ship:0,tong:0,ung:0,con:0}, sh=lgShipAll(ym), ST={ok:'Đã ghi định phí',lech:'Khác lệnh đã ghi',chua:'Chưa ghi',du:'Đã ứng đủ',trong:'Chưa nhập'};
+  const rows=l.map(r=>{ const c=lgCalc(r,sh), s=lgState(r); T.cp+=c.cp; T.ship+=c.ship;
     T.gio+=+r.gio||0; T.luong+=c.luong; LG_THUONG.forEach(x=>T[x[0]]+=+r[x[0]]||0); T.tong+=c.tong; T.ung+=c.ung; T.con+=c.con;
-    return `<tr><td class="l"><b>${escNote(r.ten)}</b></td><td>${+r.gio||'–'}</td><td>${m(c.luong)}</td><td>${m(+r.tn)}</td><td>${m(+r.dt)}</td><td>${m(+r.rv)}</td><td><b>${m(c.tong)}</b></td><td>${m(c.ung)}</td><td><b>${m(c.con)}</b></td><td class="l"><span class="lg-st ${s}">${ST[s]}</span></td><td>${s==='ok'||s==='lech'?`<button class="chot-btn" data-lg="go" data-nv="${r.nv}">Gỡ lệnh</button>`:''}</td></tr>`; }).join('');
+    return `<tr><td class="l"><b>${escNote(r.ten)}</b></td><td>${+r.gio||'–'}</td><td>${m(c.luong)}</td><td>${m(+r.tn)}</td><td>${m(+r.dt)}</td><td>${m(+r.rv)}</td><td>${m(c.ship)}</td><td><b>${m(c.tong)}</b></td><td>${m(c.ung)}</td><td><b>${m(c.con)}</b></td><td class="l"><span class="lg-st ${s}">${ST[s]}</span></td><td>${s==='ok'||s==='lech'?`<button class="chot-btn" data-lg="go" data-nv="${r.nv}">Gỡ lệnh</button>`:''}</td></tr>`; }).join('');
+  const co=l.map(lgShipKey), ngoai=Object.keys(sh.by).filter(k=>!co.includes(k)).map(k=>sh.by[k]);
   const can=l.filter(r=>['chua','lech'].includes(lgState(r))), daGhi=l.reduce((a,r)=>{ const e=lgChi(r); return a+(e?+e.amt||0:0); },0), tay=lgTay(ym), chot=DB.chotThang&&DB.chotThang[ym];
   document.getElementById('lgSum').innerHTML=`<div class="row"><h2 style="margin:0">Tổng hợp lương — ${monthLabel(ym)}</h2>${chot?`<span class="chot-tag ok">Đã chốt ${fmtDMY(chot.at)}</span>`:''}
       <div class="right row"><button class="primary" data-lg="ghi"${can.length?'':' disabled style="opacity:.45"'}>Ghi lệnh chi lương vào định phí</button></div></div>
-    <div class="kpis" style="margin:12px 0">${kpi('Tổng lương',fmtVND(T.tong)+'đ')}${kpi('Đã ứng trước',fmtVND(T.ung)+'đ')}${kpi('Còn phải trả',fmtVND(T.con)+'đ')}${kpi('Đã ghi vào định phí',fmtVND(daGhi)+'đ')}</div>
-    <div class="tbl-wrap"><table><tr><th class="l">Nhân viên</th><th>Số giờ</th><th>Tiền giờ</th><th>Trách nhiệm</th><th>Doanh thu</th><th>Review</th><th>Tổng tiền</th><th>Đã ứng</th><th>Còn nhận</th><th class="l">Lệnh chi</th><th></th></tr>
-    ${rows}<tr class="total"><td class="l">Tổng</td><td>${Math.round(T.gio*100)/100}</td><td>${m(T.luong)}</td><td>${m(T.tn)}</td><td>${m(T.dt)}</td><td>${m(T.rv)}</td><td>${m(T.tong)}</td><td>${m(T.ung)}</td><td>${m(T.con)}</td><td></td><td></td></tr></table></div>
+    <div class="kpis" style="margin:12px 0">${kpi('Lương (tính chi phí)',fmtVND(T.cp)+'đ')}${kpi('Tiền ship (không tính chi phí)',fmtVND(T.ship)+'đ')}${kpi('Đã ứng trước',fmtVND(T.ung)+'đ')}${kpi('Còn phải trả',fmtVND(T.con)+'đ')}${kpi('Đã ghi vào định phí',fmtVND(daGhi)+'đ')}</div>
+    <div class="tbl-wrap"><table><tr><th class="l">Nhân viên</th><th>Số giờ</th><th>Tiền giờ</th><th>Trách nhiệm</th><th>Doanh thu</th><th>Review</th><th>Ship</th><th>Tổng tiền</th><th>Đã ứng</th><th>Còn nhận</th><th class="l">Lệnh chi</th><th></th></tr>
+    ${rows}<tr class="total"><td class="l">Tổng</td><td>${Math.round(T.gio*100)/100}</td><td>${m(T.luong)}</td><td>${m(T.tn)}</td><td>${m(T.dt)}</td><td>${m(T.rv)}</td><td>${m(T.ship)}</td><td>${m(T.tong)}</td><td>${m(T.ung)}</td><td>${m(T.con)}</td><td></td><td></td></tr></table></div>
+    ${sh.soThieu||ngoai.length?`<div class="lg-tay"><b>Tiền ship ${ymShort(ym)} chưa vào thẻ lương nào</b>${sh.soThieu?`<div><span>Chưa ghi tên nhân viên · ${sh.soThieu} chuyến</span><b>${fmtVND(sh.thieu)}đ</b></div>`:''}${ngoai.map(o=>`<div><span>${escNote(o.ten)} · ${o.n} chuyến</span><b>${fmtVND(o.amt)}đ</b></div>`).join('')}<button class="chot-btn" data-lg="ship" style="margin-top:8px">Mở Tiền ship</button></div>`:''}
     ${tay.length?`<div class="lg-tay"><b>Lương đã nhập tay trong Bảng chi ${ymShort(ym)}</b>${tay.map(e=>`<div><span>${fmtDM(e.date)} · ${escNote(e.cat)}${e.note?' · '+escNote(e.note):''}</span><b>${fmtVND(e.amt)}đ</b></div>`).join('')}</div>`:''}`;
 }
 function lgLuu(nv,k,val){   // ghi 1 ô của thẻ
@@ -7148,14 +7161,14 @@ function lgLuu(nv,k,val){   // ghi 1 ô của thẻ
 }
 function lgGhiChi(){
   const ym=curMonth, l=lgList(ym).filter(r=>['chua','lech'].includes(lgState(r))); if(!l.length) return;
-  const tay=lgTay(ym), sum=l.reduce((a,r)=>a+Math.max(lgCalc(r).con,0),0);
-  let q=`Ghi lệnh chi lương ${ymShort(ym)} vào Chi phí cố định?\n\n`+l.map(r=>'• '+r.ten+': '+fmtVND(Math.max(lgCalc(r).con,0))+'đ').join('\n')+`\n\nTổng: ${fmtVND(sum)}đ`;
+  const tay=lgTay(ym), sum=l.reduce((a,r)=>a+lgCalc(r).chi,0);
+  let q=`Ghi lệnh chi lương ${ymShort(ym)} vào Chi phí cố định?\n\n`+l.map(r=>'• '+r.ten+': '+fmtVND(lgCalc(r).chi)+'đ').join('\n')+`\n\nTổng: ${fmtVND(sum)}đ`;
   if(tay.length) q+=`\n\n⚠️ Bảng chi tháng này đã có ${tay.length} khoản lương nhập tay (${fmtVND(tay.reduce((a,e)=>a+(+e.amt||0),0))}đ). Nếu là tiền của những người trên mà chưa điền ở ô "Đã ứng trước" thì sẽ bị tính 2 lần.`;
   if(DB.chotThang&&DB.chotThang[ym]) q+=`\n\n⚠️ ${ymShort(ym)} đã chốt. Quỹ lãi ròng chỉ đổi khi anh huỷ chốt rồi chốt lại.`;
   if(!confirm(q)) return;
   l.forEach(r=>{ const c=lgCalc(r), id=lgChiId(ym,r.nv), e=lgChi(r);
-    if(c.con<=0){ DB.expenses=DB.expenses.filter(x=>x.id!==id); return; }
-    const rec={cat:'Lương '+r.ten+' T'+(+ym.slice(5)),amt:c.con,note:lgNote(r)};
+    if(c.chi<=0){ DB.expenses=DB.expenses.filter(x=>x.id!==id); return; }
+    const rec={cat:'Lương '+r.ten+' T'+(+ym.slice(5)),amt:c.chi,note:lgNote(r)};
     if(e) Object.assign(e,rec); else DB.expenses.push(Object.assign({id,date:ymEnd(ym),type:'dinhphi'},rec)); });
   renderAll();
 }
@@ -7173,7 +7186,7 @@ function lgPhieu(r){
     +'<div class="h4-doc"><b>PHIẾU LƯƠNG</b><span>'+monthLabel(r.ym)+'</span><span>Ngày lập: '+d+'</span></div></div>'
     +'<div class="h4-info"><div class="h4-kv full"><span>Nhân viên</span><b style="font-size:15px">'+escNote(r.ten)+'</b></div></div>'
     +'<table class="h4-tb"><thead>'+tr('Nội dung','Số giờ','Đơn giá','Thành tiền')+'</thead><tbody>'
-    +tr('Giờ làm việc',+r.gio||0,n0(r.gia),n0(c.luong),'gio')+LG_THUONG.map(x=>tr(x[1],'','',n0(+r[x[0]]||0),x[0])).join('')+'</tbody></table>'
+    +tr('Giờ làm việc',+r.gio||0,n0(r.gia),n0(c.luong),'gio')+LG_THUONG.map(x=>tr(x[1],'','',n0(+r[x[0]]||0),x[0])).join('')+tr('Tiền ship'+(c.shipN?' <span style="font-weight:500;color:#444">('+c.shipN+' chuyến)</span>':''),'','',n0(c.ship),'ship')+'</tbody></table>'
     +'<div class="h4-due"><span>TỔNG TIỀN</span><b>'+n0(c.tong)+' VND</b></div>'
     +(c.ung?'<div class="h4-sum"><div class="h4-row"><span style="min-width:0">Đã ứng trước'+(r.gc_ung?'<br>'+gc('ung'):'')+'</span><b style="white-space:nowrap">− '+n0(c.ung)+'</b></div><div class="h4-row strong"><span>Còn nhận</span><b>'+n0(c.con)+' VND</b></div></div>':'')
     +'</div>';
@@ -7213,8 +7226,9 @@ document.getElementById('lgShare').onclick=function(){ if(lgXem) lgRun(this,asyn
     const a=b.dataset.lg, nv=b.dataset.nv, ym=curMonth, r=nv&&lgList(ym).find(x=>x.nv===nv);
     if(a==='add'){ const t=lgTen(); if(t){ DB.luongNV=lgNV().concat([{id:'nv'+uid(),ten:t,gia:LG_GIA}]); renderAll(); } }
     else if(a==='ghi') lgGhiChi();
+    else if(a==='ship'){ const T=todayStr(), d=ymEnd(ym); switchTab('ship'); shipSet(ym+'-01',d<T?d:T); }
     else if(!r) return;
-    else if(a==='ten'){ const t=lgTen(r.ten); if(t){ DB.luongNV=lgNV().map(n=>n.id===nv?Object.assign({},n,{ten:t}):n); const x=lgRec(ym,nv); if(x) x.ten=t; renderAll(); } }
+    else if(a==='ten'){ const t=lgTen(r.ten); if(t){ DB.luongNV=lgNV().map(n=>n.id===nv?Object.assign({},n,{ten:t,shipTen:shipStaff().some(z=>z.toLowerCase()===t.toLowerCase())?t:(n.shipTen||n.ten)}):n); const x=lgRec(ym,nv); if(x) x.ten=t; renderAll(); } }
     else if(a==='xoa'){
       if(lgChi(r)){ alert('Đã ghi lệnh chi lương cho '+r.ten+' trong '+ymShort(ym)+'. Gỡ lệnh trước rồi mới xoá.'); return; }
       if(!confirm('Xoá '+r.ten+' khỏi danh sách lương và xoá thẻ '+ymShort(ym)+'? Thẻ các tháng khác vẫn giữ.')) return;
