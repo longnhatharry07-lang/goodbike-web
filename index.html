@@ -798,6 +798,35 @@
   .dv-tbl .l{text-align:left}
   .dv-tbl tr.dvrow{cursor:pointer}
   .dv-tbl tr.dvrow:hover td{background:#faf5ff}
+  /* Lương nhân viên */
+  .lg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:16px}
+  .lg-card{background:#fff;border:1px solid #E4E7EC;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .lg-top{display:flex;align-items:center;gap:8px}
+  .lg-top b{font-size:17px;font-weight:800;flex:1;min-width:0;overflow-wrap:anywhere}
+  .lg-top button{background:none;border:0;color:#667085;padding:6px 8px;font-size:13px;font-weight:600}
+  .lg-line{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:10px;font-size:14px;color:#344054}
+  .lg-line input,.lg-hr input{width:100%;box-sizing:border-box;height:40px;text-align:right;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;padding:0 10px;border:1px solid #D0D5DD;border-radius:9px;background:#fff}
+  .lg-hr{display:grid;grid-template-columns:1fr 14px 1fr;gap:6px;align-items:end;font-size:13px;color:#344054}
+  .lg-hr label{display:block;margin-bottom:4px}
+  .lg-hr i{font-style:normal;text-align:center;line-height:40px;color:#667085}
+  .lg-hr-t{display:flex;justify-content:space-between;font-size:14px;color:#344054}
+  .lg-hr-t b,.lg-con b{font-variant-numeric:tabular-nums}
+  .lg-tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px solid #101828;padding-top:10px;font-weight:800}
+  .lg-tot b{font-size:21px;font-variant-numeric:tabular-nums}
+  .lg-con{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+  .lg-it{display:flex;flex-direction:column;gap:6px}
+  .lg-it input.lg-gc{width:100%;box-sizing:border-box;height:34px;font-size:14px;font-weight:500;text-align:left;color:#344054;padding:0 10px;border:1px solid #EAECF0;border-radius:8px;background:#F9FAFB}
+  @media (max-width:999px){ .lg-it input.lg-gc{font-size:16px;height:38px} }
+  .lg-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+  .lg-act button{height:42px}
+  .lg-st{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12.5px;font-weight:700;white-space:nowrap;background:#F2F4F7;color:#475467}
+  .lg-st.ok{background:#ECFDF3;color:#027A48}
+  .lg-st.lech{background:#FFFAEB;color:#B54708}
+  .lg-tay{margin-top:12px;padding:12px;border:1px solid #FEDF89;background:#FFFAEB;border-radius:10px;font-size:13.5px;color:#7A2E0E}
+  .lg-tay div{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+  #view-luong button.primary,#lgOverlay button.primary{background:#101828;color:#fff;border:1px solid #101828;border-radius:10px;font-size:14px;font-weight:700;padding:8px 14px}
+  #lgOverlay button.ghost{background:#fff;color:#101828;border:1px solid #D0D5DD;border-radius:10px;font-size:14px;font-weight:600;padding:8px 14px}
+  body.viewmode #view-luong [data-lg]:not([data-lg="xem"]):not([data-lg="tai"]){display:none}
   /* Đơn dịch vụ riêng (không kèm thuê xe) — DB.svcOrders */
   .so-h{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);background:#ecfeff;flex-wrap:wrap}
   .so-h .t{font-weight:800;font-size:14px;color:#155e75;margin-right:auto}
@@ -2063,6 +2092,7 @@ body.gb-shell #tabs .tab.gb-more{display:none}
   <span class="tab-group" id="accGroupLabel" style="display:none">📊 Kế toán</span>
   <button class="tab admin acc" data-t="revenue" style="display:none">Tổng doanh thu</button>
   <button class="tab admin acc" data-t="chi" style="display:none">Bảng chi</button>
+  <button class="tab admin acc" data-t="luong" style="display:none">Lương nhân viên</button>
   <button class="tab admin acc" data-t="profit" style="display:none">Lãi hàng tháng</button>
   <button class="tab admin acc" data-t="funds" style="display:none">Dòng tiền</button>
   <button class="tab admin acc" data-t="assets" style="display:none">Tài sản</button>
@@ -2375,6 +2405,18 @@ body.gb-shell #tabs .tab.gb-more{display:none}
         <div class="tbl-wrap"><table id="chiTable"></table></div>
       </div>
     </div>
+  </section>
+
+  <!-- LƯƠNG NHÂN VIÊN -->
+  <section class="view" id="view-luong" style="display:none">
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">Lương nhân viên — <span class="revMonthLabel"></span></h2>
+        <div class="right row"><button class="coc-btn" data-lg="add">＋ Thêm nhân viên</button></div>
+      </div>
+    </div>
+    <div class="lg-grid" id="lgCards"></div>
+    <div class="card" id="lgSum"></div>
   </section>
 
   <!-- PROFIT -->
@@ -2945,6 +2987,21 @@ body.gb-shell #tabs .tab.gb-more{display:none}
       <button class="danger" id="expDelete" style="margin-right:auto;display:none">Xóa</button>
       <button class="ghost" id="expCancel">Hủy</button>
       <button class="primary" id="expSave">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Phiếu lương (ảnh gửi nhân viên) -->
+<div class="overlay" id="lgOverlay">
+  <div class="modal" style="max-width:480px">
+    <button class="modal-x" data-close="lgOverlay" title="Đóng">✕</button>
+    <h3>Phiếu lương</h3>
+    <div class="hd-scroll" id="lgPrev"></div>
+    <div class="hd-msg" id="lgMsg" style="margin-top:10px"></div>
+    <div class="actions">
+      <button class="ghost" id="lgCopy">Sao chép ảnh</button>
+      <button class="ghost" id="lgShare">Chia sẻ</button>
+      <button class="primary" id="lgSave">Tải ảnh</button>
     </div>
   </div>
 </div>
@@ -4215,6 +4272,7 @@ function normalizeDB(){
   if(!DB.places)DB.places={};                   // {key:{name,km,n}} — thư viện địa điểm giao/trả đã lưu
   if(!DB.customSources)DB.customSources={};     // {tênNguồn:'#màu'} — nguồn khách tự thêm
   if(!DB.sourceColors||typeof DB.sourceColors!=='object')DB.sourceColors={};   // màu tự chọn cho nguồn có sẵn (Walk in, Zalo, Meta, iRest) & 2 nhóm công nợ (__recv, __pay)
+  if(!Array.isArray(DB.luong))DB.luong=[];          // Lương nhân viên (tab Lương nhân viên)
   if(!Array.isArray(DB.svcOrders))DB.svcOrders=[];  // Đơn dịch vụ riêng (tab Dịch vụ thêm)
   if(!Array.isArray(DB.contacts))DB.contacts=[];  // Thống kê KH liên hệ: khách thêm tay + phần chọn thêm cho dòng booking
   if(DB.viewPass!==undefined && !String(DB.viewPass).trim()) delete DB.viewPass;   // mật khẩu chế độ chỉ xem (link ?xem=1)
@@ -4289,7 +4347,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-25-stkvongthi';
+const BAN_APP='2026-12-31-luong';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -4297,7 +4355,7 @@ const SB_TABLE = 'goodbike_items';
 /* Mảng mà mỗi phần tử là một mục có id riêng -> mỗi phần tử một dòng trên máy chủ */
 const ITEM_PATHS = ['bookings','expenses','assets','maintenance','assetMoves',
                     'inventoryList','funds.khauhao','funds.lairong','funds.tiennha',
-                    'contacts','svcOrders'];   // svcOrders = Đơn dịch vụ riêng (sân bay/tour, không kèm xe) · contacts = Thống kê khách hàng liên hệ (mỗi khách 1 dòng)
+                    'contacts','svcOrders','luong'];   // luong = Lương nhân viên (mỗi người mỗi tháng 1 dòng) · svcOrders = Đơn dịch vụ riêng (sân bay/tour, không kèm xe) · contacts = Thống kê khách hàng liên hệ (mỗi khách 1 dòng)
 const ITEM_TOP = new Set(ITEM_PATHS.map(p=>p.split('.')[0]));
 /* Nhãn kỹ thuật của cơ chế cũ — không bao giờ đồng bộ, không bao giờ so sánh */
 const BO_QUA = new Set(['_tomb','_cfgRev','_rev','_dev']);
@@ -4894,7 +4952,7 @@ document.getElementById('prevM').onclick=()=>{shiftMonth(-1)};
 document.getElementById('nextM').onclick=()=>{shiftMonth(1)};
 document.getElementById('monthPick').onchange=e=>{curMonth=e.target.value;renderAll();};
 function shiftMonth(n){const [y,m]=curMonth.split('-').map(Number);const d=new Date(y,m-1+n,1);curMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');document.getElementById('monthPick').value=curMonth;renderAll();}
-const ACC_TABS=['revenue','chi','profit','funds','assets','phantich','websync'];
+const ACC_TABS=['revenue','chi','luong','profit','funds','assets','phantich','websync'];
 const OP_TABS=[];
 const ADMIN_TABS=ACC_TABS.concat(OP_TABS);
 function switchTab(t){
@@ -4909,6 +4967,7 @@ function switchTab(t){
   if(t==='coc'){ cocFrom=todayStr(); cocTo=todayStr(); renderCoc(); }
   if(t==='ship'){ shipFrom=todayStr(); shipTo=todayStr(); renderShip(); }
   if(t==='hopdong'){ try{ hgOpenTab(); }catch(e){ console.warn('hopdong',e); } }
+  if(t==='luong'){ try{ renderLuong(); }catch(e){ console.warn('renderLuong',e); } }
   if(t==='dichvu'){ try{ renderDichVu(); }catch(e){ console.warn('renderDichVu',e); } }
   if(t==='baoduong'){ try{ renderBaoDuong(true); }catch(e){ console.warn('renderBaoDuong',e); } }
   if(t==='kehoach'){ try{ renderKeHoach(); }catch(e){ console.warn('renderKeHoach',e); } }
@@ -5354,7 +5413,7 @@ function renderAll(){
   normalizeDB();                     // đảm bảo DB đủ trường (kể cả sau khi kéo dữ liệu cloud cũ)
   const label=monthLabel(curMonth);
   document.querySelectorAll('.revMonthLabel').forEach(e=>e.textContent=label);
-  renderLegend();renderTimeline();renderSchedule();try{renderCoc();}catch(e){console.warn('renderCoc',e);}try{renderShip();}catch(e){console.warn('renderShip',e);}try{renderDichVu();}catch(e){console.warn('renderDichVu',e);}try{renderDtgGoal();}catch(e){console.warn('renderDtgGoal',e);}renderRevenue();renderThuChi();renderDebtRecon();renderChi();renderProfit();renderFunds();renderAssets();renderPhanTich();
+  renderLegend();renderTimeline();renderSchedule();try{renderCoc();}catch(e){console.warn('renderCoc',e);}try{renderShip();}catch(e){console.warn('renderShip',e);}try{renderLuong();}catch(e){console.warn('renderLuong',e);}try{renderDichVu();}catch(e){console.warn('renderDichVu',e);}try{renderDtgGoal();}catch(e){console.warn('renderDtgGoal',e);}renderRevenue();renderThuChi();renderDebtRecon();renderChi();renderProfit();renderFunds();renderAssets();renderPhanTich();
   try{ renderContacts(); }catch(e){ console.warn('renderContacts',e); }
   try{ wkRender(); }catch(e){ console.warn('wkRender',e); }
   try{ renderBaoDuong(); }catch(e){ console.warn('renderBaoDuong',e); }
@@ -7005,6 +7064,167 @@ document.getElementById('shWeek').onclick=()=>shipSet(addDays(todayStr(),-6),tod
 document.getElementById('shMonth').onclick=()=>{const t=todayStr();shipSet(t.slice(0,8)+'01',t);};
 document.getElementById('shBack').onclick=()=>switchTab('lichtrinh');
 document.getElementById('shAddNv').onclick=shipAddStaff;
+/* ====== LƯƠNG NHÂN VIÊN (31/12/2026) ======
+   DB.luongNV (cfg)  : [{id,ten,gia}] — danh sách nhân viên + đơn giá giờ mặc định
+   DB.luong   (dòng) : {id:'luong:<tháng>:<nv>',ym,nv,ten,gio,gia,tn,dt,rv,ung, gc_gio,gc_tn,gc_dt,gc_rv,gc_ung} (gc_* = ghi chú từng mục tiền, in trên phiếu)
+   Tổng = gio×gia + tn (trách nhiệm) + dt (doanh thu) + rv (review). ung = tiền đã ứng và ĐÃ ghi ở Bảng chi.
+   Lệnh chi = khoản chi 'dinhphi' mã cố định 'chiluong:<tháng>:<nv>', số tiền = Tổng − đã ứng, ngày cuối tháng lương
+   → bấm lại hay bấm từ máy khác cũng không sinh bản sao. */
+const LG_GIA=27000;
+const LG_NV_KM=[['lam','Lâm'],['tuananh','Tuấn Anh'],['tung','Tùng'],['anhtuan','Anh Tuấn']];
+const LG_THUONG=[['tn','Tiền thưởng trách nhiệm'],['dt','Tiền thưởng doanh thu'],['rv','Tiền thưởng Review']];
+let lgXem=null;
+function lgNV(){ return Array.isArray(DB.luongNV)?DB.luongNV:(CN.so==='1'?LG_NV_KM.map(x=>({id:x[0],ten:x[1],gia:LG_GIA})):[]); }
+function lgRec(ym,nv){ return (DB.luong||[]).find(r=>r&&r.ym===ym&&r.nv===nv); }
+function lgList(ym){   // nhân viên đang làm + người đã gỡ nhưng tháng này có thẻ
+  const l=lgNV().map(n=>lgRec(ym,n.id)||{ym,nv:n.id,ten:n.ten,gia:n.gia||LG_GIA});
+  (DB.luong||[]).forEach(r=>{ if(r&&r.ym===ym&&!l.some(x=>x.nv===r.nv)) l.push(r); });
+  return l;
+}
+function lgCalc(r){ const luong=Math.round((+r.gio||0)*(r.gia==null?LG_GIA:+r.gia||0));
+  const tong=luong+(+r.tn||0)+(+r.dt||0)+(+r.rv||0), ung=+r.ung||0; return {luong,tong,ung,con:tong-ung}; }
+function lgSo(v,gio){
+  v=String(v||'').trim().toLowerCase();
+  if(gio){ const n=parseFloat(v.replace(',','.')); return n>0?Math.round(n*100)/100:0; }
+  const n=+v.replace(/\D/g,'')||0; return /k$/.test(v)?n*1000:n;
+}
+function lgChiId(ym,nv){ return 'chiluong:'+ym+':'+nv; }
+function lgChi(r){ return DB.expenses.find(e=>e&&e.id===lgChiId(r.ym,r.nv)); }
+function lgNote(r){ const c=lgCalc(r); return (+r.gio||0)+' giờ × '+fmtVND(r.gia)+(c.tong-c.luong?' + thưởng '+fmtVND(c.tong-c.luong):'')+(c.ung?' − đã ứng '+fmtVND(c.ung):''); }
+function lgState(r){ const c=lgCalc(r), e=lgChi(r);
+  if(e) return +e.amt===Math.max(c.con,0)?'ok':'lech';
+  return c.con>0?'chua':(c.tong>0?'du':'trong'); }
+function lgInp(r,k,lb){ const v=+r[k]||0, ro=(typeof viewMode!=='undefined'&&viewMode)?' disabled':'';
+  return `<input type="text" inputmode="${k==='gio'?'decimal':'numeric'}" data-nv="${r.nv}" data-lf="${k}" aria-label="${lb}" value="${k==='gio'?(v||''):(v||k==='gia'?fmtVND(v):'')}" placeholder="0"${ro}>`; }
+function lgGc(r,k,lb){ return `<input type="text" class="lg-gc" maxlength="150" data-nv="${r.nv}" data-lf="gc_${k}" aria-label="Ghi chú ${lb}" value="${escNote(r['gc_'+k])}" placeholder="Ghi chú"${(typeof viewMode!=='undefined'&&viewMode)?' disabled':''}>`; }
+function lgCard(r){
+  return `<div class="lg-card" data-card="${r.nv}">
+    <div class="lg-top"><b>${escNote(r.ten)}</b><button data-lg="ten" data-nv="${r.nv}">Đổi tên</button><button data-lg="xoa" data-nv="${r.nv}">Xoá</button></div>
+    <div class="lg-hr"><div><label>Số giờ làm việc</label>${lgInp(r,'gio','Số giờ làm việc')}</div><i>×</i><div><label>Đơn giá / giờ</label>${lgInp(r,'gia','Đơn giá mỗi giờ')}</div></div>
+    <div class="lg-it"><div class="lg-hr-t"><span>Tiền giờ làm</span><b data-o="luong"></b></div>${lgGc(r,'gio','tiền giờ làm')}</div>
+    ${LG_THUONG.map(x=>`<div class="lg-it"><div class="lg-line"><span>${x[1]}</span>${lgInp(r,x[0],x[1])}</div>${lgGc(r,x[0],x[1])}</div>`).join('')}
+    <div class="lg-tot"><span>Tổng tiền</span><b data-o="tong"></b></div>
+    <div class="lg-it"><div class="lg-line"><span>Đã ứng trước</span>${lgInp(r,'ung','Đã ứng trước')}</div>${lgGc(r,'ung','đã ứng trước')}</div>
+    <div class="lg-con" data-o="conrow"><span>Còn nhận</span><b data-o="con"></b></div>
+    <div class="lg-act"><button class="coc-btn" data-lg="xem" data-nv="${r.nv}">Xem phiếu</button><button class="primary" data-lg="tai" data-nv="${r.nv}">Tải ảnh</button></div>
+  </div>`;
+}
+function lgTong(r){   // chỉ cập nhật các con số trên thẻ, không vẽ lại ô nhập
+  const el=[...document.querySelectorAll('#lgCards [data-card]')].find(x=>x.dataset.card===r.nv); if(!el) return;
+  const c=lgCalc(r), o=k=>el.querySelector('[data-o="'+k+'"]');
+  o('luong').textContent=fmtVND(c.luong)+'đ'; o('tong').textContent=fmtVND(c.tong)+'đ'; o('con').textContent=fmtVND(c.con)+'đ';
+  o('conrow').style.display=c.ung?'':'none';
+}
+function renderLuong(){
+  if(!accUnlocked) return;
+  const v=document.getElementById('view-luong'), box=document.getElementById('lgCards'); if(!v||v.style.display==='none') return;
+  const ym=curMonth, l=lgList(ym), ae=document.activeElement;
+  if(!(ae&&ae.dataset&&ae.dataset.lf&&box.contains(ae)&&box.dataset.ym===ym)){   // đang gõ dở thì không vẽ lại ô nhập
+    box.dataset.ym=ym;
+    box.innerHTML=l.length?l.map(lgCard).join(''):'<div class="card muted" style="margin:0">Chưa có nhân viên.</div>';
+  }
+  l.forEach(lgTong); lgSumVe(ym,l);
+}
+function lgTay(ym){ return DB.expenses.filter(e=>(e.date||'').slice(0,7)===ym&&isLuong(e)&&!String(e.id).startsWith('chiluong:')); }
+function lgSumVe(ym,l){
+  const m=n=>n?fmtVND(n)+'đ':'–', T={gio:0,luong:0,tn:0,dt:0,rv:0,tong:0,ung:0,con:0}, ST={ok:'Đã ghi định phí',lech:'Khác lệnh đã ghi',chua:'Chưa ghi',du:'Đã ứng đủ',trong:'Chưa nhập'};
+  const rows=l.map(r=>{ const c=lgCalc(r), s=lgState(r);
+    T.gio+=+r.gio||0; T.luong+=c.luong; LG_THUONG.forEach(x=>T[x[0]]+=+r[x[0]]||0); T.tong+=c.tong; T.ung+=c.ung; T.con+=c.con;
+    return `<tr><td class="l"><b>${escNote(r.ten)}</b></td><td>${+r.gio||'–'}</td><td>${m(c.luong)}</td><td>${m(+r.tn)}</td><td>${m(+r.dt)}</td><td>${m(+r.rv)}</td><td><b>${m(c.tong)}</b></td><td>${m(c.ung)}</td><td><b>${m(c.con)}</b></td><td class="l"><span class="lg-st ${s}">${ST[s]}</span></td><td>${s==='ok'||s==='lech'?`<button class="chot-btn" data-lg="go" data-nv="${r.nv}">Gỡ lệnh</button>`:''}</td></tr>`; }).join('');
+  const can=l.filter(r=>['chua','lech'].includes(lgState(r))), daGhi=l.reduce((a,r)=>{ const e=lgChi(r); return a+(e?+e.amt||0:0); },0), tay=lgTay(ym), chot=DB.chotThang&&DB.chotThang[ym];
+  document.getElementById('lgSum').innerHTML=`<div class="row"><h2 style="margin:0">Tổng hợp lương — ${monthLabel(ym)}</h2>${chot?`<span class="chot-tag ok">Đã chốt ${fmtDMY(chot.at)}</span>`:''}
+      <div class="right row"><button class="primary" data-lg="ghi"${can.length?'':' disabled style="opacity:.45"'}>Ghi lệnh chi lương vào định phí</button></div></div>
+    <div class="kpis" style="margin:12px 0">${kpi('Tổng lương',fmtVND(T.tong)+'đ')}${kpi('Đã ứng trước',fmtVND(T.ung)+'đ')}${kpi('Còn phải trả',fmtVND(T.con)+'đ')}${kpi('Đã ghi vào định phí',fmtVND(daGhi)+'đ')}</div>
+    <div class="tbl-wrap"><table><tr><th class="l">Nhân viên</th><th>Số giờ</th><th>Tiền giờ</th><th>Trách nhiệm</th><th>Doanh thu</th><th>Review</th><th>Tổng tiền</th><th>Đã ứng</th><th>Còn nhận</th><th class="l">Lệnh chi</th><th></th></tr>
+    ${rows}<tr class="total"><td class="l">Tổng</td><td>${Math.round(T.gio*100)/100}</td><td>${m(T.luong)}</td><td>${m(T.tn)}</td><td>${m(T.dt)}</td><td>${m(T.rv)}</td><td>${m(T.tong)}</td><td>${m(T.ung)}</td><td>${m(T.con)}</td><td></td><td></td></tr></table></div>
+    ${tay.length?`<div class="lg-tay"><b>Lương đã nhập tay trong Bảng chi ${ymShort(ym)}</b>${tay.map(e=>`<div><span>${fmtDM(e.date)} · ${escNote(e.cat)}${e.note?' · '+escNote(e.note):''}</span><b>${fmtVND(e.amt)}đ</b></div>`).join('')}</div>`:''}`;
+}
+function lgLuu(nv,k,val){   // ghi 1 ô của thẻ
+  const ym=curMonth; let r=lgRec(ym,nv);
+  if(!r){ r=Object.assign({id:'luong:'+ym+':'+nv},lgList(ym).find(x=>x.nv===nv)); if(!r.nv) return; DB.luong.push(r); }
+  if(val||k==='gia') r[k]=val; else delete r[k];
+  if(k==='gia'&&val&&ym>=ymNow()) DB.luongNV=lgNV().map(n=>n.id===nv?Object.assign({},n,{gia:val}):n);   // đơn giá mới dùng tiếp cho tháng sau
+  return r;
+}
+function lgGhiChi(){
+  const ym=curMonth, l=lgList(ym).filter(r=>['chua','lech'].includes(lgState(r))); if(!l.length) return;
+  const tay=lgTay(ym), sum=l.reduce((a,r)=>a+Math.max(lgCalc(r).con,0),0);
+  let q=`Ghi lệnh chi lương ${ymShort(ym)} vào Chi phí cố định?\n\n`+l.map(r=>'• '+r.ten+': '+fmtVND(Math.max(lgCalc(r).con,0))+'đ').join('\n')+`\n\nTổng: ${fmtVND(sum)}đ`;
+  if(tay.length) q+=`\n\n⚠️ Bảng chi tháng này đã có ${tay.length} khoản lương nhập tay (${fmtVND(tay.reduce((a,e)=>a+(+e.amt||0),0))}đ). Nếu là tiền của những người trên mà chưa điền ở ô "Đã ứng trước" thì sẽ bị tính 2 lần.`;
+  if(DB.chotThang&&DB.chotThang[ym]) q+=`\n\n⚠️ ${ymShort(ym)} đã chốt. Quỹ lãi ròng chỉ đổi khi anh huỷ chốt rồi chốt lại.`;
+  if(!confirm(q)) return;
+  l.forEach(r=>{ const c=lgCalc(r), id=lgChiId(ym,r.nv), e=lgChi(r);
+    if(c.con<=0){ DB.expenses=DB.expenses.filter(x=>x.id!==id); return; }
+    const rec={cat:'Lương '+r.ten+' T'+(+ym.slice(5)),amt:c.con,note:lgNote(r)};
+    if(e) Object.assign(e,rec); else DB.expenses.push(Object.assign({id,date:ymEnd(ym),type:'dinhphi'},rec)); });
+  renderAll();
+}
+function lgTen(cu){ const v=(prompt(cu?'Tên mới:':'Tên nhân viên mới:',cu||'')||'').replace(/[<>&"']/g,'').trim().replace(/\s+/g,' ');
+  if(!v||v===cu) return '';
+  if(lgNV().some(n=>n.ten.toLowerCase()===v.toLowerCase())){ alert('Đã có nhân viên “'+v+'”.'); return ''; }
+  return v; }
+/* Phiếu lương → ảnh */
+function lgPhieu(r){
+  const c=lgCalc(r), n0=v=>fmtVND(v), logo=window.GB_LOGO||'', d=todayStr().split('-').reverse().join('/');
+  const gc=k=>r['gc_'+k]?'<small style="font-size:11px;color:#444;overflow-wrap:anywhere">'+escNote(r['gc_'+k])+'</small>':'';
+  const tr=(a,q,u,t,k)=>'<tr><td class="l">'+a+(k?gc(k):'')+'</td><td>'+q+'</td><td>'+u+'</td><td>'+t+'</td></tr>';
+  return '<div class="hd hd4" data-phieu>'
+    +'<div class="h4-top"><div class="h4-co">'+(logo?'<span class="h4-logo"><img src="'+logo+'" alt=""></span>':'')+'<div><b><em>GOOD</em>BIKE RENTAL</b><span>Cho thuê xe máy · Hà Nội</span></div></div>'
+    +'<div class="h4-doc"><b>PHIẾU LƯƠNG</b><span>'+monthLabel(r.ym)+'</span><span>Ngày lập: '+d+'</span></div></div>'
+    +'<div class="h4-info"><div class="h4-kv full"><span>Nhân viên</span><b style="font-size:15px">'+escNote(r.ten)+'</b></div></div>'
+    +'<table class="h4-tb"><thead>'+tr('Nội dung','Số giờ','Đơn giá','Thành tiền')+'</thead><tbody>'
+    +tr('Giờ làm việc',+r.gio||0,n0(r.gia),n0(c.luong),'gio')+LG_THUONG.map(x=>tr(x[1],'','',n0(+r[x[0]]||0),x[0])).join('')+'</tbody></table>'
+    +'<div class="h4-due"><span>TỔNG TIỀN</span><b>'+n0(c.tong)+' VND</b></div>'
+    +(c.ung?'<div class="h4-sum"><div class="h4-row"><span style="min-width:0">Đã ứng trước'+(r.gc_ung?'<br>'+gc('ung'):'')+'</span><b style="white-space:nowrap">− '+n0(c.ung)+'</b></div><div class="h4-row strong"><span>Còn nhận</span><b>'+n0(c.con)+' VND</b></div></div>':'')
+    +'</div>';
+}
+function lgFile(r){ return 'phieu-luong-'+r.ten.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'-'+r.ym+'.png'; }
+async function lgCanvas(r){
+  hdFontOnce(); await ensurePdfLibs();
+  const w=document.createElement('div'); w.style.cssText='position:fixed;left:-9999px;top:0;width:420px;background:#fff'; w.innerHTML=lgPhieu(r); document.body.appendChild(w);
+  try{
+    try{ if(document.fonts) await Promise.race([Promise.all(['500','700','800'].map(x=>document.fonts.load(x+' 12px "Be Vietnam Pro"','Lươngấộ'))),new Promise(z=>setTimeout(z,2500))]); }catch(e){}
+    return await html2canvas(w.firstChild,{scale:3,backgroundColor:'#ffffff',useCORS:true});
+  }finally{ w.remove(); }
+}
+function lgTaiFile(c,r){ const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download=lgFile(r); document.body.appendChild(a); a.click(); a.remove(); }
+async function lgRun(btn,fn){
+  const old=btn.textContent; btn.disabled=true; btn.textContent='Đang tạo ảnh…';
+  try{ await fn(); }catch(e){ if(!(e&&e.name==='AbortError')){ console.warn('phieu luong',e); alert('Không tạo được ảnh ('+((e&&e.message)||e)+').'); } }
+  finally{ btn.disabled=false; btn.textContent=old; }
+}
+const lgMsg=t=>{ document.getElementById('lgMsg').textContent=t; };
+async function lgSaoChep(c){ await navigator.clipboard.write([new ClipboardItem({'image/png':await hdBlob(c)})]); lgMsg('Đã sao chép ảnh, dán vào Zalo để gửi.'); }
+document.getElementById('lgSave').onclick=function(){ if(lgXem) lgRun(this,async()=>{ lgTaiFile(await lgCanvas(lgXem),lgXem); lgMsg('Đã tải ảnh '+lgFile(lgXem)+'.'); }); };
+document.getElementById('lgCopy').onclick=function(){ if(lgXem) lgRun(this,async()=>lgSaoChep(await lgCanvas(lgXem))); };
+document.getElementById('lgShare').onclick=function(){ if(lgXem) lgRun(this,async()=>{
+  const c=await lgCanvas(lgXem), f=new File([await hdBlob(c)],lgFile(lgXem),{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:'Phiếu lương GOODBIKE'}); else await lgSaoChep(c); }); };
+(function(){
+  const v=document.getElementById('view-luong');
+  v.addEventListener('input',e=>{ const t=e.target, k=t.dataset&&t.dataset.lf; if(!k||k.startsWith('gc_')) return;   // tổng nhảy ngay khi gõ, chưa lưu
+    const r=lgList(curMonth).find(x=>x.nv===t.dataset.nv); if(r) lgTong(Object.assign({},r,{[k]:lgSo(t.value,k==='gio')})); });
+  v.addEventListener('change',e=>{ const t=e.target, k=t.dataset&&t.dataset.lf; if(!k) return;
+    const gc=k.startsWith('gc_'), val=gc?t.value.trim():lgSo(t.value,k==='gio'); t.value=gc?val:k==='gio'?(val||''):(val||k==='gia'?fmtVND(val):'');
+    if(navigator.onLine===false) t.blur();
+    const r=lgLuu(t.dataset.nv,k,val); if(!r) return;
+    save(); lgTong(r); lgSumVe(curMonth,lgList(curMonth)); });
+  v.addEventListener('click',e=>{ const b=e.target.closest('[data-lg]'); if(!b||b.disabled) return;
+    const a=b.dataset.lg, nv=b.dataset.nv, ym=curMonth, r=nv&&lgList(ym).find(x=>x.nv===nv);
+    if(a==='add'){ const t=lgTen(); if(t){ DB.luongNV=lgNV().concat([{id:'nv'+uid(),ten:t,gia:LG_GIA}]); renderAll(); } }
+    else if(a==='ghi') lgGhiChi();
+    else if(!r) return;
+    else if(a==='ten'){ const t=lgTen(r.ten); if(t){ DB.luongNV=lgNV().map(n=>n.id===nv?Object.assign({},n,{ten:t}):n); const x=lgRec(ym,nv); if(x) x.ten=t; renderAll(); } }
+    else if(a==='xoa'){
+      if(lgChi(r)){ alert('Đã ghi lệnh chi lương cho '+r.ten+' trong '+ymShort(ym)+'. Gỡ lệnh trước rồi mới xoá.'); return; }
+      if(!confirm('Xoá '+r.ten+' khỏi danh sách lương và xoá thẻ '+ymShort(ym)+'? Thẻ các tháng khác vẫn giữ.')) return;
+      DB.luongNV=lgNV().filter(n=>n.id!==nv); DB.luong=DB.luong.filter(x=>!(x.ym===ym&&x.nv===nv)); renderAll(); }
+    else if(a==='go'){ if(!confirm('Gỡ lệnh chi lương của '+r.ten+' ('+ymShort(ym)+') khỏi định phí?')) return;
+      DB.expenses=DB.expenses.filter(x=>x.id!==lgChiId(ym,nv)); renderAll(); }
+    else if(a==='xem'){ lgXem=JSON.parse(JSON.stringify(r)); hdFontOnce(); lgMsg(''); document.getElementById('lgPrev').innerHTML=lgPhieu(lgXem); document.getElementById('lgOverlay').classList.add('open'); }
+    else if(a==='tai') lgRun(b,async()=>lgTaiFile(await lgCanvas(r),r));
+  });
+})();
 function renderSchedule(){
   const picker=document.getElementById('schDate');
   if(picker.value!==schDate)picker.value=schDate;
@@ -13394,6 +13614,7 @@ function renderChatLuong(){
     contacts: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     coc: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>',
     baoduong: '<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    luong: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-5.5 6.5-5.5 1.6 0 3 .4 4.2 1.1"/><circle cx="17.5" cy="17" r="4"/><path d="M17.5 15.2v3.6"/>',
     acc: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
     other: '<path d="M4 19h16M6 15l4-4 3 3 5-6"/>'
   };
@@ -13643,7 +13864,7 @@ function renderChatLuong(){
   if (document.getElementById('lsFab')) return;
   const HIST = 'goodbike_history';
   const KIND_LB = {bookings:'Booking',expenses:'Chi phí',assets:'Tài sản',maintenance:'Bảo dưỡng',assetMoves:'Biến động TS',
-    inventoryList:'Kiểm kê','funds.khauhao':'Quỹ khấu hao','funds.lairong':'Quỹ lợi nhuận','funds.tiennha':'Quỹ tiền nhà',contacts:'KH liên hệ',svcOrders:'Đơn dịch vụ',cfg:'Cấu hình'};
+    inventoryList:'Kiểm kê','funds.khauhao':'Quỹ khấu hao','funds.lairong':'Quỹ lợi nhuận','funds.tiennha':'Quỹ tiền nhà',contacts:'KH liên hệ',svcOrders:'Đơn dịch vụ',luong:'Lương nhân viên',cfg:'Cấu hình'};
   const ACT = {them:['Thêm','#027A48','#ECFDF3'],sua:['Sửa','#175CD3','#EFF8FF'],xoa:['Xoá','#B42318','#FEF3F2'],khoiphuc:['Khôi phục','#6941C6','#F4F3FF']};
   const FLB = {xe:'Xe',guest:'Khách',arrive:'Ngày giao',depart:'Ngày trả',dtime:'Giờ giao',rtime:'Giờ trả',dplan:'Giờ giao dự kiến',rplan:'Giờ trả dự kiến',
     daddr:'Nơi giao',raddr:'Nơi trả',status:'Trạng thái',src:'Nguồn',prices:'Giá',price:'Giá',payments:'Thanh toán',prepaid:'Đã trả',pay:'Hình thức TT',services:'Dịch vụ thêm',
@@ -13887,7 +14108,7 @@ function renderChatLuong(){
       + '<div class="ls-hd"><h3><span>🕘 Lịch sử thao tác</span><button class="ls-x" aria-label="Đóng">✕</button></h3>'
       + '<div class="ls-tabs"><button data-tab="xoa">🗑 Đã xoá</button><button data-tab="ls">📜 Lịch sử</button></div>'
       + '<div class="ls-flt"><select class="ls-kindsel">'
-      + '<option value="bookings">Booking</option><option value="expenses">Chi phí</option><option value="contacts">KH liên hệ</option><option value="svcOrders">Đơn dịch vụ</option>'
+      + '<option value="bookings">Booking</option><option value="expenses">Chi phí</option><option value="contacts">KH liên hệ</option><option value="svcOrders">Đơn dịch vụ</option><option value="luong">Lương nhân viên</option>'
       + '<option value="maintenance">Bảo dưỡng</option><option value="assets">Tài sản</option><option value="cfg">Cấu hình / Kế hoạch</option><option value="*">Tất cả</option></select>'
       + '<select class="ls-days"><option value="1">24 giờ qua</option><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="all">Tất cả</option></select>'
       + '<input class="ls-q" type="search" placeholder="Tìm tên khách, xe, SĐT…"></div>'
