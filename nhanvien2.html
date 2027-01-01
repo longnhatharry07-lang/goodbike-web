@@ -169,6 +169,17 @@
   .veh.vehadd span{font-size:12px;white-space:nowrap}
   .veh.vehadd:hover{background:#dbe8ff}
   #khTl .tl-addrow{display:none}
+  /* dòng LƯU TRỮ (xe đã ngừng khai thác) — mặc định gập lại */
+  .tl-row.luu-bar{background:#f8fafc;border-top:2px solid #cbd5e1;cursor:pointer}
+  .tl-row.luu-bar .veh{background:#f1f5f9!important;color:#475569;cursor:pointer}
+  .tl-row.luu-bar .luu-t{position:sticky;left:132px;display:inline-flex;align-items:center;gap:8px;height:100%;padding:0 12px;font-size:13px;font-weight:600;color:#475569;white-space:nowrap}
+  .tl-row.luu-bar .luu-w{color:#b45309;font-weight:800}
+  .tl-row.luu-row{background:#f8fafc!important}
+  .tl-row.luu-row .veh{background:#f1f5f9!important;color:#64748b!important}
+  .tl-row.luu-row .gridcell{cursor:default}
+  #vehOverlay .actions #vehLuu{width:auto;height:auto;min-width:0;white-space:nowrap;flex:none}
+  @media (max-width:999px){ .tl-row.luu-bar .luu-t{left:68px;font-size:11.5px;padding:0 6px;gap:5px} .tl-row.luu-bar .veh{font-size:12px!important;white-space:nowrap} }
+  #khTl .luu-bar,#khTl .luu-row,body.viewmode .luu-bar,body.viewmode .luu-row,body.nvmode .luu-bar,body.nvmode .luu-row{display:none !important}
   body.viewmode .tl-addrow,body.nvmode .tl-addrow{display:none !important}
   body.viewmode #svmCard,body.nvmode #svmCard{display:none !important}
   .xm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
@@ -3106,6 +3117,7 @@ body.gb-shell #tabs .tab.gb-more{display:none}
     <div class="xm-err" id="vi_err"></div>
     <div class="actions">
       <button class="btn-del" id="vehDelete" style="display:none;margin-right:auto" title="Xoá xe này khỏi đội xe (chỉ xe tự thêm, chưa có booking)">🗑 Xoá xe</button>
+      <button class="btn-del" id="vehLuu" style="display:none;margin-right:auto"></button>
       <button class="ghost" id="vehCancel">Hủy</button>
       <button class="primary" id="vehSave">Lưu</button>
     </div>
@@ -4179,11 +4191,19 @@ const VEHICLES_GOC = [
   {id:'DUMP1',typ:'Dump',dump:true},{id:'DUMP2',typ:'Dump',dump:true},{id:'DUMP3',typ:'Dump',dump:true}
 ];
 const VEHICLES = (CN_P?[]:VEHICLES_GOC).map(v=>Object.assign({},v));   // mảng ĐỘNG — nạp lại tại chỗ từ DB.fleet
-function isSpXe(id){const v=VEHICLES.find(x=>x.id===id);return !!(v&&v.sp);}
+function isSpXe(id){const v=xeOf(id);return !!(v&&v.sp);}
 function isDumpXe(id){const v=VEHICLES.find(x=>x.id===id);return !!(v&&v.dump);}
+/* XE NGỪNG KHAI THÁC (lưu trữ): v.luu = 'YYYY-MM-DD' ngày ngừng. Không nằm trong VEHICLES / XE_THAT
+   (không hiện sơ đồ, ô chọn xe, xe trống, web bán hàng) nhưng booking cũ GIỮ NGUYÊN tên xe.
+   XE_TATCA = mọi xe (cả lưu trữ) — tra cứu xe của booking cũ thì dùng xeOf(id). */
+const XE_TATCA = VEHICLES.slice();
+function xeOf(id){ return XE_TATCA.find(v=>v.id===id); }
+function xeLuu(){ return XE_TATCA.filter(v=>v.luu); }
+function isLuuXe(id){ const v=xeOf(id); return !!(v&&v.luu); }
 const XE_THAT = VEHICLES.filter(v=>!v.dump);   // chỉ xe thật — dùng cho mọi phép đếm số xe
 /* ===== ĐỘI XE ĐỘNG (thêm xe / đổi tên xe ngay trong app) =====
    DB.fleet = [{id, typ, sp?, over?, dump?, web?:bike_id web bán hàng, tu?:'YYYY-MM-DD' ngày thêm, cs?:true tính công suất}]
+   luu?:'YYYY-MM-DD' ngày ngừng khai thác (kèm webCu = mẫu web trước khi ngừng, để khôi phục).
    Chưa có DB.fleet → dùng VEHICLES_GOC. Có rồi → VEHICLES/XE_THAT và WEB_GROUPS[].xe lấy theo DB.fleet. */
 function fleetHopLe(f){ return Array.isArray(f) && f.length>0 && f.every(v=>v && typeof v.id==='string' && v.id.trim()); }
 let _fleetSig='';
@@ -4193,8 +4213,9 @@ function apFleet(){
     _fleetSig=sig;
     const list=src.map(v=>{ const o={id:String(v.id).trim(),typ:v.typ||''};
       ['sp','over','dump','cs'].forEach(k=>{ if(v[k]) o[k]=true; });
-      if(v.web) o.web=v.web; if(v.tu) o.tu=v.tu; return o; });
-    VEHICLES.splice(0,VEHICLES.length,...list);
+      if(v.web) o.web=v.web; if(v.tu) o.tu=v.tu; if(v.luu) o.luu=v.luu; if(v.webCu) o.webCu=v.webCu; return o; });
+    XE_TATCA.splice(0,XE_TATCA.length,...list);
+    VEHICLES.splice(0,VEHICLES.length,...list.filter(v=>!v.luu));
     XE_THAT.splice(0,XE_THAT.length,...VEHICLES.filter(v=>!v.dump));
   }
   try{ webGroupsTuFleet(); }catch(e){}   // WEB_GROUPS khai báo phía dưới — lần đầu có thể chưa sẵn
@@ -4347,7 +4368,7 @@ function snapDaily(){
    gốc của cảnh "đã trả xe lại quay về chưa trả". Không vá được bằng luật phân
    xử — chỉ chữa được bằng cách bỏ hẳn bản riêng và hàng chờ.                    */
 
-const BAN_APP='2026-12-31-luong2';
+const BAN_APP='2027-01-01-luutru';
 const SB_URL   = 'https://ewkivaybedatwtfpqado.supabase.co';
 const SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3a2l2YXliZWRhdHd0ZnBxYWRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzgzMDgsImV4cCI6MjA5NzQxNDMwOH0.bzuoieSzFKesDHwrITBY8STpppkhF7xtwtY5BM0LarU';
 const SB_TABLE = 'goodbike_items';
@@ -5052,7 +5073,7 @@ function mtXeList(){
     .sort((a,b)=>((ord[a.v.id[0]]??9)-(ord[b.v.id[0]]??9))||a.i-b.i).map(x=>x.v);
 }
 function mtGrp(v){return v.typ==='Vision'?'ga':(v.typ==='NVX/Lead'?'lead':'so');}
-function mtKinds(xe){const v=VEHICLES.find(x=>x.id===xe);if(!v)return[];if(v.typ==='Xe số')return['so'];if(v.typ==='NVX/Lead')return['ga','nuoc'];return['ga'];}
+function mtKinds(xe){const v=xeOf(xe);if(!v)return[];if(v.typ==='Xe số')return['so'];if(v.typ==='NVX/Lead')return['ga','nuoc'];return['ga'];}
 function mtItems(all){const l=(Array.isArray(DB.mtItems)&&DB.mtItems.length)?DB.mtItems:MT_ITEMS_DEFAULT;return all?l:l.filter(i=>!i.off);}
 function mtItemsFor(xe){const k=mtKinds(xe);return mtItems().filter(i=>(i.kinds||[]).some(x=>k.includes(x)));}
 function mtItemById(id){return mtItems(true).find(i=>i.id===id);}
@@ -5450,6 +5471,7 @@ function tlWindow(){
   const last=months[2], lastNd=daysInMonth(last);
   return {months,monthMeta,map,total:idx,start:months[0]+'-01',end:`${last}-${String(lastNd).padStart(2,'0')}`};
 }
+let luuMo=false;   // dòng Lưu trữ đang mở?
 function renderTimeline(){
   const win=tlWindow();
   const tl=document.getElementById('timeline');
@@ -5473,9 +5495,9 @@ function renderTimeline(){
   const _addRow='<div class="tl-row tl-addrow"><div class="veh vehadd" id="tlAddXe" role="button" tabindex="0" title="Thêm xe mới vào đội xe"><b>＋</b><span>Thêm xe</span></div><div class="lane"></div></div>';
   const _lastReal=XE_THAT[XE_THAT.length-1];
   const _dn=doanTlPlan(win);   // booking đoàn: đường nối các xe cùng đoàn
-  VEHICLES.forEach((v,_ri)=>{
+  const _veDong=(v,_ri)=>{
     const _dFirst = v.dump && v===VEHICLES.find(x=>x.dump);
-    rows+=`<div class="tl-row${v.dump?' dump-row':''}${_dFirst?' dump-first':''}" data-xe="${v.id}"><div class="veh vehclick${v.sp?' sp':''}${v.dump?' dump':''}" data-veh="${v.id}" title="${v.dump?'Dòng DUMP — chỉ để tạm chứa booking khi luân chuyển xe (không tính số xe, không bán trên web)':'Bấm để xem/sửa thông tin xe '+v.id}">${v.id}<span class="typ">${vehTyp(v.id)}</span><span class="vehinfo-ic">ⓘ</span></div><div class="lane">`;
+    rows+=`<div class="tl-row${v.luu?' luu-row':''}${v.dump?' dump-row':''}${_dFirst?' dump-first':''}" data-xe="${v.id}"><div class="veh vehclick${v.sp?' sp':''}${v.dump?' dump':''}" data-veh="${v.id}" title="${v.dump?'Dòng DUMP — chỉ để tạm chứa booking khi luân chuyển xe (không tính số xe, không bán trên web)':'Bấm để xem/sửa thông tin xe '+v.id}">${v.id}<span class="typ">${vehTyp(v.id)}</span><span class="vehinfo-ic">ⓘ</span></div><div class="lane">`;
     win.monthMeta.forEach(m=>{
       for(let i=1;i<=m.days;i++){const idx=m.startIdx+i-1;const ds=`${m.ym}-${String(i).padStart(2,'0')}`;const msep=i===1&&m.startIdx>0;
         rows+=`<div class="gridcell${msep?' msep':''}" style="left:${idx*DAYW}px" data-xe="${v.id}" data-ds="${ds}"></div>`;}
@@ -5505,10 +5527,18 @@ function renderTimeline(){
     if(nowLX!=null) rows+=`<div class="nowline" style="left:${nowLX}px"></div>`;  // đường hiện tại — NẰM SAU thanh booking (z-index thấp hơn)
     rows+='</div></div>';
     if(v===_lastReal) rows+=_addRow;   // nút ＋ Thêm xe: ngay sau xe thật cuối cùng, trên các dòng DUMP
-  });
+  };
+  VEHICLES.forEach(_veDong);
   if(!_lastReal) rows=_addRow+rows;    // chi nhánh mới chưa có xe nào → vẫn có nút ＋ Thêm xe
+  const _luu=xeLuu();                  // dòng LƯU TRỮ: 1 dòng gập lại; bấm mới mở booking cũ của xe đã ngừng
+  if(_luu.length){
+    const ids=new Set(_luu.map(v=>v.id)), bks=DB.bookings.filter(b=>ids.has(b.xe)), con=bks.filter(b=>b.status!=='datra'&&b.status!=='huy').length;
+    rows+=`<div class="tl-row luu-bar" id="tlLuuBar" title="Xe đã ngừng khai thác — bấm để ${luuMo?'ẩn':'xem'} booking cũ"><div class="veh">Lưu trữ<span class="typ">${_luu.length} xe</span></div><div class="lane"><span class="luu-t">${luuMo?'▾ Ẩn':'▸ Xem'}${con?` <span class="luu-w">⚠ ${con} booking cần đổi xe</span>`:''} · ${_luu.map(v=>v.id).join(', ')} · ${bks.length} booking</span></div></div>`;
+    if(luuMo) _luu.forEach(v=>_veDong(v,-1));
+  }
   tl.innerHTML=mrow+head+rows;
-  tl.querySelectorAll('.gridcell').forEach(c=>c.onclick=()=>openBooking(null,{xe:c.dataset.xe,ds:c.dataset.ds}));
+  { const lb=document.getElementById('tlLuuBar'); if(lb) lb.onclick=()=>{ luuMo=!luuMo; renderTimeline(); }; }
+  tl.querySelectorAll('.tl-row:not(.luu-row) .gridcell').forEach(c=>c.onclick=()=>openBooking(null,{xe:c.dataset.xe,ds:c.dataset.ds}));
   tl.querySelectorAll('.bar').forEach(bar=>bar.onclick=ev=>{ev.stopPropagation();if(tlDrag.justEnded)return;
     bmOpen(bar.dataset.id,ev.clientX,ev.clientY);});   // bấm (chuột trái / chạm) = menu tuỳ chọn; giữ chuột kéo = chuyển xe
   tlWireDrag(tl); doanTlHover(tl);
@@ -5526,7 +5556,7 @@ function tlWireDrag(tl){
   const wrap=tl.closest('.tl-wrap');
   const rowAt=(x,y)=>{ const g=tlDrag.st&&tlDrag.st.ghost; if(g) g.style.display='none';
     const el=document.elementFromPoint(x,y); if(g) g.style.display='';
-    const r=el&&el.closest&&el.closest('#'+tl.id+' .tl-row[data-xe]'); return r||null; };
+    const r=el&&el.closest&&el.closest('#'+tl.id+' .tl-row[data-xe]:not(.luu-row)'); return r||null; };
   const clearHi=()=>tl.querySelectorAll('.tl-row.drop-ok,.tl-row.drop-bad').forEach(r=>r.classList.remove('drop-ok','drop-bad'));
   function begin(st){
     const b=DB.bookings.find(x=>x.id===st.id); if(!b){tlDrag.st=null;return;}
@@ -5616,7 +5646,7 @@ function tlWireDrag(tl){
 function rentedSet(T){
   const s=new Set();
   DB.bookings.forEach(b=>{
-    if(isDumpXe(b.xe)) return;                                                 // booking đang nằm ở DUMP → không phải xe thật
+    if(isDumpXe(b.xe)||isLuuXe(b.xe)) return;                                  // booking đang nằm ở DUMP → không phải xe thật
     if(!nightsOf(b).includes(T)) return;                                       // không có doanh thu hôm nay → bỏ
     if(b.depart>T || (b.depart===T && (b.rtime||'12:00')>='18:00')) s.add(b.xe); // trả sau 18h / còn thuê tiếp
   });
@@ -5787,7 +5817,7 @@ function bottomKey(b){ return (b.debt==='receivable'||(!b.debt&&debtGroupOf(b.sr
 function isRecvBk(b){ return b.debt==='receivable'||(!b.debt&&debtGroupOf(b.src)==='receivable'); }
 function buildMatrices(){
   const ndays=daysInMonth(curMonth);
-  const top={},bottom={}; VEHICLES.forEach(v=>{top[v.id]={};bottom[v.id]={};});
+  const top={},bottom={}; XE_TATCA.forEach(v=>{top[v.id]={};bottom[v.id]={};});
   const extra={};
   DB.bookings.forEach(b=>{
     if(top[b.xe]===undefined)return;
@@ -5853,13 +5883,17 @@ const FLEET_MOC = [
 ];
 function capacityOn(ds){
   /* Chi nhánh 2: không dùng mốc của Kim Mã — mẫu số = số xe thật có tick "tính công suất", tính từ ngày bắt đầu khai thác */
-  if(CN_P) return XE_THAT.filter(v=>v.cs && (!v.tu || ds>=v.tu)).length;
+  if(CN_P) return XE_TATCA.filter(v=>!v.dump && v.cs && (!v.tu || ds>=v.tu) && !(v.luu && ds>=v.luu)).length;
   let so=FLEET_MOC[0].so;
   for(let i=0;i<FLEET_MOC.length;i++){ if(ds>=FLEET_MOC[i].tu) so=FLEET_MOC[i].so; }
   // xe tự thêm trong app (DB.fleet, cờ cs) → cộng 1 xe từ ngày bắt đầu khai thác
-  VEHICLES.forEach(v=>{ if(v.cs && v.tu && !v.dump && ds>=v.tu) so++; });
+  XE_TATCA.forEach(v=>{ if(v.cs && v.tu && !v.dump && ds>=v.tu) so++; });
+  // xe ngừng khai thác → trừ 1 xe TỪ ngày ngừng (các ngày trước giữ nguyên)
+  XE_TATCA.forEach(v=>{ if(v.luu && !v.dump && ds>=v.luu && (!v.tu || (v.cs && ds>=v.tu))) so--; });
   return so;
 }
+// số xe có doanh thu ngày i của tháng đang xem (xe lưu trữ chỉ tính tới trước ngày ngừng — khớp với capacityOn)
+function xeThue(top,i){ const ds=`${curMonth}-${String(i).padStart(2,'0')}`; return XE_TATCA.reduce((a,v)=>a+(!v.dump && !(v.luu && ds>=v.luu) && top[v.id][i]?1:0),0); }
 function renderRevenue(){
   const {top,bottom,extra,ndays}=buildMatrices();
   const chiByDay={};DB.expenses.filter(e=>e.date.slice(0,7)===curMonth&&e.type==='honhop').forEach(e=>{const dd=+e.date.split('-')[2];chiByDay[dd]=(chiByDay[dd]||0)+e.amt;});
@@ -5868,8 +5902,9 @@ function renderRevenue(){
      data-v = giá trị số (ô trống thì KHÔNG có data-v → coi như ô rỗng, không tính trung bình). */
   let body='';let colTot={};let grand=0;
   const rowsTop=[];
-  VEHICLES.forEach(v=>{
-    if(v.dump && !Object.keys(top[v.id]).length) return;   // DUMP chỉ hiện khi tháng này có booking nằm trên đó
+  // xe lưu trữ (v.luu) cũng như DUMP: chỉ hiện ở tháng có booking của nó → tổng doanh thu cũ không đổi
+  XE_TATCA.forEach(v=>{
+    if((v.dump||v.luu) && !Object.keys(top[v.id]).length) return;   // DUMP chỉ hiện khi tháng này có booking nằm trên đó
     const ri=rowsTop.length; rowsTop.push({key:v.id,label:`${v.id} · ${v.typ}`,kind:'money'});
     let rowTot=0;let tds='';
     for(let i=1;i<=ndays;i++){const c=top[v.id][i];const val=c?c.amt:0;rowTot+=val;colTot[i]=(colTot[i]||0)+val;
@@ -5887,7 +5922,7 @@ function renderRevenue(){
   body+=`<tr class="total"><td class="l">Tổng Doanh Thu</td>${ttds}<td>${fmtVND(grand)}đ</td></tr>`;
   const riCap=rowsTop.length; rowsTop.push({key:'Công suất',label:'Công suất',kind:'pct'});
   let ctds='';
-  for(let i=1;i<=ndays;i++){let cnt=XE_THAT.reduce((a,v)=>a+(top[v.id][i]?1:0),0);
+  for(let i=1;i<=ndays;i++){let cnt=xeThue(top,i);
     const cap=capacityOn(`${curMonth}-${String(i).padStart(2,'0')}`);
     const pct=cap?cnt/cap*100:0;ctds+=`<td class="selcell" data-tb="top" data-row="${riCap}" data-r="cap" data-i="${i}" data-v="${pct}">${pct?pct.toFixed(0)+'%':'0%'}</td>`;}
   body+=`<tr class="total"><td class="l">Công suất</td>${ctds}<td></td></tr>`;
@@ -5895,8 +5930,8 @@ function renderRevenue(){
   document.getElementById('revTableTop').innerHTML=revHeader(ndays)+body;
   /* ---------- BẢNG DƯỚI (đã thanh toán) ---------- */
   let body2='';let colTot2={};let owedCol={};let grand2=0;let grandOwed=0;
-  VEHICLES.forEach(v=>{
-    if(v.dump && !Object.keys(top[v.id]).length && !Object.keys(bottom[v.id]).length) return;
+  XE_TATCA.forEach(v=>{
+    if((v.dump||v.luu) && !Object.keys(top[v.id]).length && !Object.keys(bottom[v.id]).length) return;
     let rowTot=0;let tds='';
     for(let i=1;i<=ndays;i++){
       const c=bottom[v.id][i], t=top[v.id][i];
@@ -5926,12 +5961,12 @@ function renderRevenue(){
     `<span><i class="sw" style="background:${debtColor('receivable')}"></i>Công nợ phải thu</span>`+
     `<span><i class="sw" style="background:#fff;border:1px solid var(--line)"></i>Tiền mặt</span>`;
   /* ---------- KPIs ---------- */
-  const activeBikes=XE_THAT.filter(v=>Object.keys(top[v.id]).length).length;
-  const rentedDays=XE_THAT.reduce((a,v)=>a+Object.keys(top[v.id]).length,0);
+  const activeBikes=XE_TATCA.filter(v=>!v.dump&&Object.keys(top[v.id]).length).length;
+  const rentedDays=XE_TATCA.filter(v=>!v.dump).reduce((a,v)=>a+Object.keys(top[v.id]).length,0);
   // Công suất TB CHỈ tính đến HÔM NAY (bỏ qua các ngày tương lai chưa diễn ra). Mẫu số theo tháng: 16 đến hết tháng này, 18 từ tháng sau.
   let capDays=0,rentedDaysTD=0;
   for(let i=1;i<=ndays;i++){const ds=`${curMonth}-${String(i).padStart(2,'0')}`; if(ds>todayStr())continue;
-    capDays+=capacityOn(ds); rentedDaysTD+=XE_THAT.reduce((a,v)=>a+(top[v.id][i]?1:0),0);}
+    capDays+=capacityOn(ds); rentedDaysTD+=xeThue(top,i);}
   const occ=(capDays?rentedDaysTD/capDays*100:0);
   document.getElementById('revKpis').innerHTML=`
     ${kpi('Tổng doanh thu',fmtVND(grand)+'đ')}
@@ -7782,6 +7817,7 @@ function renderXeOptions(selXe){
     if(!busy && !v.dump) avail++;
     opts+=`<option value="${v.id}" class="${v.sp?'sp':''}">${v.id} (${v.dump?'Dump — chỉ để luân chuyển':v.typ})${busy?' — đang bận':''}</option>`;
   });
+  if(editingBk && selXe && isLuuXe(selXe)) opts=`<option value="${selXe}">${selXe} (đã ngừng khai thác)</option>`+opts;   // booking cũ: giữ nguyên xe, không tự nhảy sang xe khác
   sel.innerHTML=opts;
   if(selXe && [...sel.options].some(o=>o.value===selXe)) sel.value=selXe;
   else if(sel.options.length) sel.selectedIndex=0;
@@ -8933,18 +8969,18 @@ function paRenderOps(){
   }
 }
 /* ============ THÔNG TIN XE (bấm tên xe ở Sơ đồ) ============ */
-function vehTyp(id){ const vi=DB.vehicleInfo&&DB.vehicleInfo[id]; const base=(VEHICLES.find(v=>v.id===id)||{}).typ||''; return (vi&&vi.typ)||base; }
+function vehTyp(id){ const vi=DB.vehicleInfo&&DB.vehicleInfo[id]; const base=(xeOf(id)||{}).typ||''; return (vi&&vi.typ)||base; }
 let editingVeh=null;
 const vehOv=document.getElementById('vehOverlay');
 function vf(k,v){const el=document.getElementById('vi_'+k);if(v!==undefined)el.value=v;return el.value;}
 function updateVehDot(){ const dot=document.getElementById('vi_dot'); if(dot) dot.style.background=(vf('mau')||'').trim()||'transparent'; }
 function openVehInfo(id){ if(ndtMode) return;
   editingVeh=id;
-  const v=VEHICLES.find(x=>x.id===id)||{};
+  const v=xeOf(id)||{};
   const base=v.typ||'';
   const vi=(DB.vehicleInfo&&DB.vehicleInfo[id])||{};
   const ro=(typeof viewMode!=='undefined'&&viewMode)||(typeof nvMode!=='undefined'&&nvMode);
-  document.getElementById('vehTitle').textContent='Thông tin xe '+id;
+  document.getElementById('vehTitle').textContent='Thông tin xe '+id+(v.luu?' — ngừng từ '+fmtDMY(v.luu):'');
   vf('typ',vi.typ||base); vf('doi',vi.doi||''); vf('bien',vi.bien||''); vf('mau',vi.mau||''); vf('gt',vi.gt?Number(vi.gt).toLocaleString('vi-VN'):'');
   document.getElementById('vi_id').value=id;
   document.getElementById('vi_idBox').style.display=ro?'none':'';
@@ -8955,6 +8991,10 @@ function openVehInfo(id){ if(ndtMode) return;
   const nBk=(DB.bookings||[]).filter(b=>b.xe===id).length;
   const del=document.getElementById('vehDelete');
   del.style.display=(!ro && v.tu && !nBk)?'':'none';   // chỉ xoá được xe tự thêm trong app và chưa có booking nào
+  { const lu=document.getElementById('vehLuu');
+    lu.style.display=(!ro && !v.dump && v.id && del.style.display==='none')?'':'none';
+    lu.textContent=v.luu?'↩ Khai thác lại':'Ngừng khai thác'; }
+  if(v.luu) document.getElementById('vi_moreBox').style.display='none';   // xe lưu trữ không bán web
   xmFillTyp();
   updateVehDot();
   vehOv.classList.add('open');
@@ -8964,7 +9004,7 @@ document.getElementById('vi_gt').addEventListener('input',function(){const n=par
 document.getElementById('vehCancel').onclick=()=>vehOv.classList.remove('open');
 document.getElementById('vehSave').onclick=()=>{
   const old=editingVeh, err=document.getElementById('vi_err');
-  const v=VEHICLES.find(x=>x.id===old)||{};
+  const v=xeOf(old)||{};
   const ro=(typeof viewMode!=='undefined'&&viewMode)||(typeof nvMode!=='undefined'&&nvMode);
   const neu=ro?old:xeNormId(document.getElementById('vi_id').value);
   if(neu!==old){
@@ -8974,7 +9014,7 @@ document.getElementById('vehSave').onclick=()=>{
   }
   if(!DB.vehicleInfo)DB.vehicleInfo={};
   DB.vehicleInfo[old]={typ:vf('typ'),doi:vf('doi'),bien:vf('bien'),mau:vf('mau')}; { const gt=parseInt(String(vf('gt')).replace(/[^\d]/g,''))||0; if(gt) DB.vehicleInfo[old].gt=gt; }
-  if(!ro && !v.dump){
+  if(!ro && !v.dump && !v.luu){
     const web=document.getElementById('vi_web').value||'', sp=document.getElementById('vi_sp').checked;
     if(web!==xeWebOf(old) || sp!==!!v.sp){
       const fl=fleetBase(), it=fl.find(x=>x.id===old);
@@ -8994,18 +9034,45 @@ document.getElementById('vehDelete').onclick=()=>{
   apFleet(); vehOv.classList.remove('open'); renderAll();
 };
 
+/* ============ NGỪNG KHAI THÁC / KHAI THÁC LẠI (bản 2027-01-01-luutru) ============
+   Chỉ đổi cờ trong DB.fleet, KHÔNG đụng booking. Gỡ v.web → Apps Script tự bỏ xe khỏi web bán hàng. */
+function xeNgung(ids,ngay){
+  const fl=fleetBase(); let n=0;
+  fl.forEach(v=>{ if(!ids.includes(v.id)||v.dump||v.luu) return; v.luu=ngay||todayStr(); if(v.web) v.webCu=v.web; delete v.web; n++; });
+  if(n){ DB.fleet=fl; apFleet(); }
+  return n;
+}
+function xeMoLai(id){
+  const fl=fleetBase(), it=fl.find(v=>v.id===id); if(!it||!it.luu) return;
+  delete it.luu; if(it.webCu) it.web=it.webCu; delete it.webCu;
+  DB.fleet=fl; apFleet();
+}
+document.getElementById('vehLuu').onclick=()=>{
+  const id=editingVeh, v=xeOf(id); if(!v||v.dump) return;
+  if(v.luu){
+    if(!confirm('Khai thác lại xe '+id+'?\n\nXe hiện lại trên sơ đồ và được tính vào công suất.'+(v.webCu?' Web bán hàng sẽ bán lại xe này.':''))) return;
+    xeMoLai(id);
+  }else{
+    const bks=(DB.bookings||[]).filter(b=>b.xe===id), con=bks.filter(b=>b.status!=='datra'&&b.status!=='huy');
+    if(!confirm('Ngừng khai thác xe '+id+' từ hôm nay?\n\n• Xe ẩn khỏi sơ đồ, ô chọn xe và web bán hàng.\n• '+bks.length+' booking cũ giữ nguyên, xem ở dòng Lưu trữ cuối sơ đồ.\n• Doanh thu các tháng trước không đổi.'
+      +(con.length?'\n\n⚠ Còn '+con.length+' booking chưa xong, nhớ đổi sang xe khác:\n'+con.map(b=>'   '+fmtDMY(b.arrive)+' → '+fmtDMY(b.depart)+' · '+(b.guest||b.src||'')).join('\n'):''))) return;
+    xeNgung([id]);
+  }
+  vehOv.classList.remove('open'); renderAll();
+};
+
 /* ============ THÊM XE MỚI / ĐỔI TÊN XE (bản 2026-11-06-xemoi) ============ */
 function xeNormId(s){ return String(s||'').trim().toUpperCase().replace(/\s+/g,''); }
 function xeIdLoi(id,old){
   if(!id) return 'Nhập tên xe.';
   if(!/^[A-Z0-9][A-Z0-9_.-]{0,11}$/.test(id)) return 'Tên xe chỉ gồm chữ không dấu, số, dấu - _ . (tối đa 12 ký tự), không có khoảng trắng.';
-  if(VEHICLES.some(v=>v.id!==old && v.id.toUpperCase()===id)) return 'Đã có xe tên '+id+'.';
+  if(XE_TATCA.some(v=>v.id!==old && v.id.toUpperCase()===id)) return 'Đã có xe tên '+id+'.';
   if((DB.bookings||[]).some(b=>b.xe===id && b.xe!==old)) return 'Còn booking cũ đang mang tên '+id+' — chọn tên khác.';
   return '';
 }
 function xeWebOf(id){ const v=VEHICLES.find(x=>x.id===id); if(v&&v.web) return v.web; if(fleetHopLe(DB.fleet)) return ''; const g=WEB_GROUPS.find(g=>g.xe.includes(id)); return g?g.id:''; }
 // bản sao danh sách xe hiện tại, kèm mẫu web của từng xe → dùng để ghi DB.fleet
-function fleetBase(){ return VEHICLES.map(v=>{ const o=Object.assign({},v); const w=xeWebOf(v.id); if(w&&!v.dump) o.web=w; else delete o.web; return o; }); }
+function fleetBase(){ return XE_TATCA.map(v=>{ const o=Object.assign({},v); const w=v.luu?'':xeWebOf(v.id); if(w&&!v.dump) o.web=w; else delete o.web; return o; }); }
 // WEB_GROUPS[].xe lấy theo DB.fleet (khi đã có) — Apps Script cũng đọc cfg:fleet theo cùng cách
 function webGroupsTuFleet(){
   if(!fleetHopLe(DB.fleet)) return;
@@ -9025,7 +9092,7 @@ function xmGoiYTen(typ,web){
   const pool=same.length?same:XE_THAT;
   const last=pool[pool.length-1]; if(!last) return '';
   const m=last.id.match(/^(.*?)(\d+)$/); if(!m) return '';
-  const pre=m[1]; let n=Math.max(...VEHICLES.map(v=>{const k=v.id.match(/^(.*?)(\d+)$/);return k&&k[1]===pre?+k[2]:0;}))+1;
+  const pre=m[1]; let n=Math.max(...XE_TATCA.map(v=>{const k=v.id.match(/^(.*?)(\d+)$/);return k&&k[1]===pre?+k[2]:0;}))+1;
   return pre+n;
 }
 function xmSync(fromWeb){
@@ -12989,8 +13056,10 @@ function clShift(jobs, ca){
 function clRentedOn(D){
   const set = new Set();
   (DB.bookings || []).forEach(b => { if (!b || !b.xe || b.status === 'huy') return; if ((b.arrive <= D && b.depart > D) || (b.arrive === D && b.depart === D)) set.add(b.xe); });
-  return XE_THAT.filter(v => set.has(v.id)).length;
+  return clXeOn(D).filter(v => set.has(v.id)).length;
 }
+// xe thật tính ở ngày D: đội xe hiện tại + xe lưu trữ khi D còn trước ngày ngừng
+function clXeOn(D){ return XE_TATCA.filter(v => !v.dump && !(v.luu && D >= v.luu)); }
 function clDiff(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
 
 function clCompute(){
@@ -13005,7 +13074,7 @@ function clCompute(){
     jobs.forEach(j => { const h = Math.floor(j.t / 60); if (h >= 7 && h < 19) hour[h - 7][j.kind]++; else outside++; });
     const busy = clBusy(jobs, 420, 1140);
     for (let i = 0; i < nSlot; i++) { const a = 420 + i * CL_SLOT, b = a + CL_SLOT; if (!busy.some(v => v[0] < b && v[1] > a)) slotFree[i]++; }
-    occ += XE_THAT.length ? clRentedOn(D) / XE_THAT.length : 0;
+    { const nx = clXeOn(D).length; occ += nx ? clRentedOn(D) / nx : 0; }
     rows.push({ D, jobs, sh });
   });
   const n = rows.length;
@@ -13313,7 +13382,7 @@ function renderChatLuong(){
   // Giá trị tài sản (anh Harry 8/11): xe số 20 triệu, các xe khác (tay ga, điện…) 40 triệu. Ô "Giá trị xe" ở Thông tin xe ghi đè nếu có.
   function hdgGiaTriXe(xe){
     const vi=(DB.vehicleInfo&&DB.vehicleInfo[xe])||{}; if(+vi.gt>0) return +vi.gt;
-    const base=((VEHICLES.find(v=>v.id===xe)||{}).typ)||'';
+    const base=((xeOf(xe)||{}).typ)||'';
     return (/số/i.test(base)||/số/i.test(vi.typ||''))?20000000:40000000;
   }
   window.hdgGiaTriXe=hdgGiaTriXe;
